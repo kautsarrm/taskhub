@@ -103,7 +103,11 @@ platform.
 
 ## Deploy ke Render (langkah cepat)
 
-Repo ini sudah menyertakan `render.yaml`, jadi database PostgreSQL dan web
+Klik tombol ini untuk deploy langsung (login GitHub dulu):
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kautsarrm/taskhub)
+
+Repositori ini sudah menyertakan `render.yaml`, jadi database PostgreSQL dan web
 service bisa dibuat otomatis lewat Blueprint.
 
 1. Push kode terbaru ke GitHub (`kautsarrm/taskhub`).
