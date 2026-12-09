@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Nego · {{ task.title }}{% endblock %}
+
+{% block card_class %}wide{% endblock %}
+
+{% block content %}
+<header class="page-head">
+    <div>
+        <span class="badge">Nego Tugas</span>
+        <h1 class="chat-title">Chat</h1>
+        <p class="subtitle">
+            {{ task.title }} &middot; {{ task.reward }} kredit &middot;
+            <span class="status status-{{ task.status }}">{{ task.get_status_display }}</span>
+        </p>
+    </div>
+    <a class="btn btn-sm btn-ghost" href="{% url 'home' %}">Kembali</a>
+</header>
+
+<section class="section">
+    <h2>Calon pengerja <span class="count">{{ conversations|length }}</span></h2>
+    {% for conversation in conversations %}
+    <a class="chat-row" href="{% url 'conversation_detail' task.pk conversation.pk %}">
+        <div class="chat-row-head">
+            <strong>{{ conversation.participant.username }}</strong>
+            {% if conversation.last_message %}
+            <span class="chat-time">{{ conversation.last_message.created_at|date:"d M, H:i" }}</span>
+            {% endif %}
+        </div>
+        <p class="chat-preview">
+            {% if conversation.last_message %}
+            {{ conversation.last_message.body|truncatechars:100 }}
+            {% else %}
+            Belum ada pesan.
+            {% endif %}
+        </p>
+    </a>
+    {% empty %}
+    <p class="empty">
+        Belum ada user yang menghubungi kamu. Chat akan muncul di sini setelah
+        calon pengerja mengirim pesan.
+    </p>
+    {% endfor %}
+</section>
+{% endblock %}

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CreditTransaction, Profile, Task
+from .models import Conversation, CreditTransaction, Message, Profile, Task
 
 
 @admin.register(Profile)
@@ -21,3 +21,15 @@ class CreditTransactionAdmin(admin.ModelAdmin):
     list_display = ('user', 'amount', 'description', 'task', 'created_at')
     list_filter = ('user',)
     search_fields = ('description', 'user__username')
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    list_display = ('task', 'participant', 'created_at', 'updated_at')
+    search_fields = ('task__title', 'participant__username')
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ('conversation', 'sender', 'body', 'created_at')
+    search_fields = ('body', 'sender__username', 'conversation__task__title')

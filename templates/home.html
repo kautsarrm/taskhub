@@ -34,10 +34,13 @@
                 {{ task.created_at|date:"d M Y, H:i" }}
             </p>
         </div>
-        <form method="post" action="{% url 'task_take' task.pk %}">
-            {% csrf_token %}
-            <button class="btn btn-sm" type="submit">Ambil tugas</button>
-        </form>
+        <div class="task-actions">
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">Nego</a>
+            <form method="post" action="{% url 'task_take' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm" type="submit">Ambil tugas</button>
+            </form>
+        </div>
     </article>
     {% empty %}
     <p class="empty">Belum ada tugas dari user lain. Jadilah yang pertama membuatnya.</p>
@@ -63,6 +66,7 @@
             </p>
         </div>
         <div class="task-actions">
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">Chat</a>
             {% if task.status == status.IN_PROGRESS %}
             <form method="post" action="{% url 'task_submit' task.pk %}">
                 {% csrf_token %}
@@ -100,6 +104,11 @@
             </p>
         </div>
         <div class="task-actions">
+            {% if task.chat_count or task.worker %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">
+                Chat{% if task.chat_count %} ({{ task.chat_count }}){% endif %}
+            </a>
+            {% endif %}
             {% if task.status == status.OPEN %}
             <form method="post" action="{% url 'task_cancel' task.pk %}">
                 {% csrf_token %}

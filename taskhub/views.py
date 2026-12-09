@@ -2,6 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import LoginView, LogoutView
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 
 from tasks.views import home as task_home
@@ -41,3 +42,8 @@ def register(request):
         form = UserCreationForm()
 
     return render(request, 'registration/register.html', {'form': form})
+
+
+def health(request):
+    """Endpoint ringan untuk monitoring/uptime check."""
+    return JsonResponse({'status': 'ok'})

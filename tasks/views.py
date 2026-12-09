@@ -1,11 +1,16 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Count, Q
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
-from .forms import TaskForm
-from .models import CreditTransaction, Profile, Task
+from .forms import MessageForm, TaskForm
+from .models import Conversation, CreditTransaction, Profile, Task
 
 
 def get_profile(user):
@@ -28,7 +33,11 @@ def home(request):
         .exclude(status=Task.Status.COMPLETED)
         .select_related('creator')
     )
-    my_tasks = Task.objects.filter(creator=request.user).select_related('worker')
+    my_tasks = (
+        Task.objects.filter(creator=request.user)
+        .select_related('worker')
+        .annotate(chat_count=Count('conversations'))
+    )
 
     context = {
         'profile': profile,
@@ -219,3 +228,165 @@ def abandon_task(request, pk):
             task.save(update_fields=['worker', 'status', 'updated_at'])
             messages.info(request, f'Kamu melepas tugas "{task.title}". Tugas kembali terbuka.')
     return redirect('home')
+
+
+def can_send_message(user, task):
+    """Chat hanya bisa dikirim selama tugas masih berjalan."""
+    if task.status in (Task.Status.COMPLETED, Task.Status.CANCELLED):
+        return False
+    if task.creator_id == user.pk:
+        return True
+    if task.status == Task.Status.OPEN:
+        return True
+    return task.worker_id == user.pk
+
+
+def decorate_conversations(conversations, user):
+    """Lengkapi data terakhir untuk ditampilkan di daftar percakapan."""
+    for conversation in conversations:
+        thread = list(conversation.messages.all())
+        conversation.last_message = thread[-1] if thread else None
+        if conversation.task.creator_id == user.pk:
+            conversation.counterpart = conversation.participant
+        else:
+            conversation.counterpart = conversation.task.creator
+    return conversations
+
+
+@login_required
+def inbox(request):
+    """Semua percakapan milik user, baik sebagai pembuat tugas maupun calon pengerja."""
+    conversations = list(
+        Conversation.objects.filter(
+            Q(task__creator=request.user) | Q(participant=request.user)
+        )
+        .select_related('task', 'task__creator', 'participant')
+        .prefetch_related('messages__sender')
+    )
+    conversations = decorate_conversations(conversations, request.user)
+    return render(request, 'tasks/inbox.html', {'conversations': conversations})
+
+
+@login_required
+def task_chat(request, pk):
+    """Buka chat untuk sebuah tugas.
+
+    Pembuat melihat daftar calon pengerja; user lain langsung masuk ke
+    percakapannya sendiri (dibuat otomatis jika tugas masih terbuka).
+    """
+    task = get_object_or_404(Task.objects.select_related('creator', 'worker'), pk=pk)
+
+    if task.creator_id == request.user.id:
+        if (
+            task.worker_id
+            and not task.conversations.filter(participant_id=task.worker_id).exists()
+        ):
+            Conversation.objects.create(task=task, participant=task.worker)
+
+        conversations = list(
+            task.conversations.select_related('participant').prefetch_related(
+                'messages__sender'
+            )
+        )
+        conversations = decorate_conversations(conversations, request.user)
+        return render(
+            request,
+            'tasks/chat_list.html',
+            {'task': task, 'conversations': conversations},
+        )
+
+    existing = Conversation.objects.filter(task=task, participant=request.user).first()
+    if existing is not None:
+        return redirect('conversation_detail', task_pk=task.pk, pk=existing.pk)
+
+    if task.status != Task.Status.OPEN and task.worker_id != request.user.id:
+        messages.error(
+            request,
+            'Tugas ini sudah diambil user lain. Kamu hanya bisa melihat chat yang sudah ada.',
+        )
+        return redirect('home')
+
+    conversation, _ = Conversation.objects.get_or_create(
+        task=task,
+        participant=request.user,
+    )
+    return redirect('conversation_detail', task_pk=task.pk, pk=conversation.pk)
+
+
+@login_required
+def conversation_detail(request, task_pk, pk):
+    """Tampilkan dan kirim pesan pada satu percakapan."""
+    task = get_object_or_404(Task.objects.select_related('creator', 'worker'), pk=task_pk)
+    conversation = get_object_or_404(
+        Conversation.objects.select_related('participant', 'task__creator'),
+        pk=pk,
+        task=task,
+    )
+    if request.user.pk not in (task.creator_id, conversation.participant_id):
+        raise Http404('Kamu tidak punya akses ke percakapan ini.')
+
+    thread = list(conversation.messages.select_related('sender'))
+    can_send = can_send_message(request.user, task)
+
+    if request.method == 'POST':
+        if not can_send:
+            messages.error(request, 'Percakapan ini sudah ditutup karena tugas telah selesai.')
+            return redirect('conversation_detail', task_pk=task.pk, pk=conversation.pk)
+
+        form = MessageForm(request.POST)
+        if form.is_valid():
+            message = form.save(commit=False)
+            message.conversation = conversation
+            message.sender = request.user
+            message.save()
+            conversation.save(update_fields=['updated_at'])
+            url = reverse(
+                'conversation_detail',
+                kwargs={'task_pk': task.pk, 'pk': conversation.pk},
+            )
+            return redirect(f'{url}#message-{message.pk}')
+    else:
+        form = MessageForm()
+
+    context = {
+        'task': task,
+        'conversation': conversation,
+        'counterpart': (
+            conversation.participant
+            if task.creator_id == request.user.pk
+            else task.creator
+        ),
+        'thread': thread,
+        'form': form,
+        'can_send': can_send,
+        'last_message_id': thread[-1].pk if thread else 0,
+    }
+    return render(request, 'tasks/conversation.html', context)
+
+
+@login_required
+def conversation_messages(request, task_pk, pk):
+    """Endpoint JSON untuk memperbarui chat tanpa reload halaman."""
+    task = get_object_or_404(Task, pk=task_pk)
+    conversation = get_object_or_404(Conversation, pk=pk, task=task)
+    if request.user.pk not in (task.creator_id, conversation.participant_id):
+        raise Http404('Kamu tidak punya akses ke percakapan ini.')
+
+    thread = conversation.messages.select_related('sender')
+    after = request.GET.get('after', '')
+    if after.isdigit():
+        thread = thread.filter(pk__gt=int(after))
+
+    payload = [
+        {
+            'id': message.pk,
+            'sender': message.sender.username,
+            'mine': message.sender_id == request.user.pk,
+            'body': message.body,
+            'created_at': date_format(
+                timezone.localtime(message.created_at), 'd M Y, H:i'
+            ),
+        }
+        for message in thread
+    ]
+    return JsonResponse({'messages': payload})

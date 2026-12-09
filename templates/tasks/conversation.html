@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Chat {{ counterpart.username }} · {{ task.title }}{% endblock %}
+
+{% block card_class %}wide{% endblock %}
+
+{% block content %}
+<header class="page-head chat-head">
+    <div>
+        <span class="badge">Nego Tugas</span>
+        <h1 class="chat-title">{{ counterpart.username }}</h1>
+        <p class="subtitle">
+            {{ task.title }} &middot; {{ task.reward }} kredit &middot;
+            <span class="status status-{{ task.status }}">{{ task.get_status_display }}</span>
+        </p>
+    </div>
+    <div class="task-actions">
+        <a class="btn btn-sm btn-ghost" href="{% url 'inbox' %}">Semua pesan</a>
+        <a class="btn btn-sm btn-ghost" href="{% url 'home' %}">Dashboard</a>
+    </div>
+</header>
+
+<div class="chat-thread" id="chat-scroll">
+    {% for message in thread %}
+    <div class="bubble {% if message.sender_id == user.id %}bubble-mine{% else %}bubble-theirs{% endif %}" id="message-{{ message.pk }}">
+        <div class="bubble-meta">
+            {{ message.sender.username }} &middot; {{ message.created_at|date:"d M Y, H:i" }}
+        </div>
+        <p>{{ message.body|linebreaksbr }}</p>
+    </div>
+    {% empty %}
+    <p class="empty" id="chat-empty">Belum ada pesan. Mulai negosiasi dengan menyapa.</p>
+    {% endfor %}
+</div>
+
+{% if can_send %}
+<form method="post" class="chat-form">
+    {% csrf_token %}
+    <div class="field chat-input">
+        {{ form.body }}
+        {% for error in form.body.errors %}
+        <p class="error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    <button class="btn btn-sm" type="submit">Kirim</button>
+</form>
+{% else %}
+<p class="hint chat-closed">
+    Percakapan ini sudah ditutup karena tugas telah selesai atau dibatalkan.
+</p>
+{% endif %}
+
+<script>
+(function () {
+    const thread = document.getElementById('chat-scroll');
+    if (!thread) return;
+
+    let lastId = {{ last_message_id }};
+    const endpoint = "{% url 'conversation_messages' task.pk conversation.pk %}";
+    let polling = false;
+
+    function scrollBottom() {
+        thread.scrollTop = thread.scrollHeight;
+    }
+
+    function addMessage(message) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ' + (message.mine ? 'bubble-mine' : 'bubble-theirs');
+        bubble.id = 'message-' + message.id;
+
+        const meta = document.createElement('div');
+        meta.className = 'bubble-meta';
+        meta.textContent = message.sender + ' · ' + message.created_at;
+
+        const body = document.createElement('p');
+        body.textContent = message.body;
+
+        bubble.append(meta, body);
+        thread.appendChild(bubble);
+        lastId = message.id;
+    }
+
+    async function poll() {
+        if (polling) return;
+        polling = true;
+        try {
+            const response = await fetch(endpoint + '?after=' + lastId, {
+                headers: { 'Accept': 'application/json' },
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data.messages.length) {
+                const empty = document.getElementById('chat-empty');
+                if (empty) empty.remove();
+                data.messages.forEach(addMessage);
+                scrollBottom();
+            }
+        } catch (error) {
+            // Gangguan jaringan sesaat; coba lagi pada polling berikutnya.
+        } finally {
+            polling = false;
+        }
+    }
+
+    setInterval(poll, 5000);
+    scrollBottom();
+})();
+</script>
+{% endblock %}

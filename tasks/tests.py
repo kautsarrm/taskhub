@@ -2,9 +2,17 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Profile, Task
+from .models import Conversation, Message, Profile, Task
 
 User = get_user_model()
+
+
+class HealthCheckTests(TestCase):
+    def test_health_endpoint(self):
+        response = self.client.get('/health')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'status': 'ok'})
+        self.assertEqual(self.client.get('/health/').status_code, 200)
 
 
 class TaskFlowTests(TestCase):
@@ -93,3 +101,135 @@ class TaskFlowTests(TestCase):
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.SUBMITTED)
         self.assertEqual(Profile.objects.get(user=self.bob).credits, 100)
+
+
+class ChatTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user('alice', password='rahasia123')
+        self.bob = User.objects.create_user('bob', password='rahasia123')
+        self.charlie = User.objects.create_user('charlie', password='rahasia123')
+        self.task = Task.objects.create(
+            creator=self.alice,
+            title='Review desain',
+            description='Cek tampilan mobile.',
+            reward=30,
+        )
+
+    def test_prospect_opens_chat_and_sends_message(self):
+        self.client.login(username='bob', password='rahasia123')
+        response = self.client.get(reverse('task_chat', args=[self.task.pk]))
+
+        conversation = Conversation.objects.get(task=self.task, participant=self.bob)
+        self.assertRedirects(
+            response,
+            reverse(
+                'conversation_detail',
+                kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+            ),
+        )
+
+        response = self.client.post(
+            reverse(
+                'conversation_detail',
+                kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+            ),
+            {'body': 'Halo, apakah reward bisa naik jadi 40 kredit?'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(conversation.messages.count(), 1)
+        self.assertEqual(conversation.messages.first().sender, self.bob)
+
+    def test_creator_sees_inbox_and_replies(self):
+        conversation = Conversation.objects.create(task=self.task, participant=self.bob)
+        Message.objects.create(
+            conversation=conversation,
+            sender=self.bob,
+            body='Bisa nego reward?',
+        )
+
+        self.client.login(username='alice', password='rahasia123')
+        response = self.client.get(reverse('inbox'))
+        self.assertContains(response, 'Bisa nego reward?')
+
+        response = self.client.post(
+            reverse(
+                'conversation_detail',
+                kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+            ),
+            {'body': 'Boleh, 35 kredit ya.'},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(conversation.messages.count(), 2)
+
+    def test_third_user_cannot_read_conversation(self):
+        conversation = Conversation.objects.create(task=self.task, participant=self.bob)
+
+        self.client.login(username='charlie', password='rahasia123')
+        response = self.client.get(
+            reverse(
+                'conversation_detail',
+                kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+            )
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_cannot_start_chat_after_task_taken_by_someone_else(self):
+        self.task.worker = self.charlie
+        self.task.status = Task.Status.IN_PROGRESS
+        self.task.save()
+
+        self.client.login(username='bob', password='rahasia123')
+        response = self.client.get(reverse('task_chat', args=[self.task.pk]))
+        self.assertRedirects(response, reverse('home'))
+        self.assertFalse(
+            Conversation.objects.filter(task=self.task, participant=self.bob).exists()
+        )
+
+    def test_chat_closed_after_task_completed(self):
+        self.task.worker = self.bob
+        self.task.status = Task.Status.COMPLETED
+        self.task.save()
+        conversation = Conversation.objects.create(task=self.task, participant=self.bob)
+
+        self.client.login(username='bob', password='rahasia123')
+        response = self.client.post(
+            reverse(
+                'conversation_detail',
+                kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+            ),
+            {'body': 'Pesan setelah selesai'},
+        )
+        self.assertRedirects(
+            response,
+            reverse(
+                'conversation_detail',
+                kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+            ),
+        )
+        self.assertEqual(conversation.messages.count(), 0)
+
+    def test_messages_api_returns_only_new_messages(self):
+        conversation = Conversation.objects.create(task=self.task, participant=self.bob)
+        old = Message.objects.create(
+            conversation=conversation,
+            sender=self.bob,
+            body='Pesan lama',
+        )
+
+        self.client.login(username='alice', password='rahasia123')
+        url = reverse(
+            'conversation_messages',
+            kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
+        )
+        response = self.client.get(url, {'after': old.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['messages'], [])
+
+        new = Message.objects.create(
+            conversation=conversation,
+            sender=self.bob,
+            body='Pesan baru',
+        )
+        response = self.client.get(url, {'after': old.pk})
+        self.assertEqual(response.json()['messages'][0]['id'], new.pk)
+        self.assertEqual(response.json()['messages'][0]['body'], 'Pesan baru')

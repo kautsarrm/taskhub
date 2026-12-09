@@ -4,6 +4,18 @@ from . import views
 
 urlpatterns = [
     path('tasks/new/', views.create_task, name='task_create'),
+    path('chats/', views.inbox, name='inbox'),
+    path('tasks/<int:pk>/chat/', views.task_chat, name='task_chat'),
+    path(
+        'tasks/<int:task_pk>/chat/<int:pk>/',
+        views.conversation_detail,
+        name='conversation_detail',
+    ),
+    path(
+        'tasks/<int:task_pk>/chat/<int:pk>/messages/',
+        views.conversation_messages,
+        name='conversation_messages',
+    ),
     path('tasks/<int:pk>/take/', views.take_task, name='task_take'),
     path('tasks/<int:pk>/submit/', views.submit_task, name='task_submit'),
     path('tasks/<int:pk>/approve/', views.approve_task, name='task_approve'),

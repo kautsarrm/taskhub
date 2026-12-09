@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Pesan · TaskHub{% endblock %}
+
+{% block card_class %}wide{% endblock %}
+
+{% block content %}
+<header class="page-head">
+    <div>
+        <span class="badge">Chat</span>
+        <h1 class="chat-title">Pesan</h1>
+        <p class="subtitle">Negosiasi tugas yang kamu buat atau kerjakan.</p>
+    </div>
+</header>
+
+<section class="section">
+    {% for conversation in conversations %}
+    <a class="chat-row" href="{% url 'conversation_detail' conversation.task.pk conversation.pk %}">
+        <div class="chat-row-head">
+            <strong>{{ conversation.counterpart.username }}</strong>
+            <span class="chat-time">{{ conversation.updated_at|date:"d M, H:i" }}</span>
+        </div>
+        <p class="chat-task">
+            {{ conversation.task.title }}
+            <span class="status status-{{ conversation.task.status }}">{{ conversation.task.get_status_display }}</span>
+        </p>
+        <p class="chat-preview">
+            {% if conversation.last_message %}
+            {{ conversation.last_message.body|truncatechars:100 }}
+            {% else %}
+            Belum ada pesan.
+            {% endif %}
+        </p>
+    </a>
+    {% empty %}
+    <p class="empty">
+        Belum ada percakapan. Buka tugas yang menarik lalu klik "Nego" untuk
+        mulai berdiskusi dengan pembuatnya.
+    </p>
+    {% endfor %}
+</section>
+{% endblock %}

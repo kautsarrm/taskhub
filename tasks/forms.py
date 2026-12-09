@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Task
+from .models import Message, Task
 
 
 class TaskForm(forms.ModelForm):
@@ -42,3 +42,25 @@ class TaskForm(forms.ModelForm):
                 f'Saldo tidak cukup. Kamu hanya punya {self.user.profile.credits} kredit.'
             )
         return reward
+
+
+class MessageForm(forms.ModelForm):
+    class Meta:
+        model = Message
+        fields = ['body']
+        labels = {'body': 'Pesan'}
+        widgets = {
+            'body': forms.Textarea(
+                attrs={
+                    'rows': 3,
+                    'maxlength': 1000,
+                    'placeholder': 'Tulis pesan untuk bernegosiasi...',
+                }
+            ),
+        }
+
+    def clean_body(self):
+        body = self.cleaned_data['body'].strip()
+        if not body:
+            raise forms.ValidationError('Pesan tidak boleh kosong.')
+        return body

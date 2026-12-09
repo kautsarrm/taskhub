@@ -98,3 +98,61 @@ class CreditTransaction(models.Model):
 
     def __str__(self):
         return f'{self.user.username}: {self.amount:+d} kredit'
+
+
+class Conversation(models.Model):
+    """Ruang chat antara pembuat tugas dan satu user lain yang berminat."""
+
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        related_name='conversations',
+    )
+    participant = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='task_conversations',
+        help_text='User lain (bukan pembuat tugas) yang bernegosiasi.',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['task', 'participant'],
+                name='unique_conversation_per_task_participant',
+            )
+        ]
+        verbose_name = 'Percakapan'
+        verbose_name_plural = 'Percakapan'
+
+    def __str__(self):
+        return f'Chat {self.participant.username} · {self.task.title}'
+
+
+class Message(models.Model):
+    """Pesan di dalam percakapan sebuah tugas."""
+
+    conversation = models.ForeignKey(
+        Conversation,
+        on_delete=models.CASCADE,
+        related_name='messages',
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='chat_messages',
+    )
+    body = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+        verbose_name = 'Pesan'
+        verbose_name_plural = 'Pesan'
+
+    def __str__(self):
+        return f'{self.sender.username}: {self.body[:40]}'
+
