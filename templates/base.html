@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TaskHub{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <main class="card {% block card_class %}{% endblock %}">
+        {% if user.is_authenticated %}
+        <nav class="nav">
+            <a class="brand" href="{% url 'home' %}">TaskHub</a>
+            <div class="nav-links">
+                <a class="nav-link" href="{% url 'task_create' %}">+ Buat tugas</a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="link" type="submit">Keluar</button>
+                </form>
+            </div>
+        </nav>
+        {% endif %}
+
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="message message-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

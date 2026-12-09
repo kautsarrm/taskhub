@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}TaskHub{% endblock %}
+
+{% block card_class %}wide{% endblock %}
+
+{% block content %}
+<header class="page-head">
+    <div>
+        <span class="badge">TaskHub</span>
+        <h1>Tugas</h1>
+        <p class="subtitle">
+            Halo, {{ user.username }}. Saldo kamu
+            <strong class="credit">{{ profile.credits }} kredit</strong>.
+        </p>
+    </div>
+    <a class="btn" href="{% url 'task_create' %}">+ Buat tugas</a>
+</header>
+
+<section class="section">
+    <h2>Tugas tersedia <span class="count">{{ available_tasks|length }}</span></h2>
+    {% for task in available_tasks %}
+    <article class="task">
+        <div class="task-body">
+            <div class="task-top">
+                <h3>{{ task.title }}</h3>
+                <span class="reward">{{ task.reward }} kredit</span>
+            </div>
+            {% if task.description %}
+            <p class="desc">{{ task.description|linebreaksbr }}</p>
+            {% endif %}
+            <p class="meta">
+                Dibuat oleh {{ task.creator.username }} &middot;
+                {{ task.created_at|date:"d M Y, H:i" }}
+            </p>
+        </div>
+        <form method="post" action="{% url 'task_take' task.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm" type="submit">Ambil tugas</button>
+        </form>
+    </article>
+    {% empty %}
+    <p class="empty">Belum ada tugas dari user lain. Jadilah yang pertama membuatnya.</p>
+    {% endfor %}
+</section>
+
+{% if my_jobs %}
+<section class="section">
+    <h2>Pekerjaan saya</h2>
+    {% for task in my_jobs %}
+    <article class="task">
+        <div class="task-body">
+            <div class="task-top">
+                <h3>{{ task.title }}</h3>
+                <span class="reward">{{ task.reward }} kredit</span>
+            </div>
+            {% if task.description %}
+            <p class="desc">{{ task.description|linebreaksbr }}</p>
+            {% endif %}
+            <p class="meta">
+                Dari {{ task.creator.username }} &middot;
+                <span class="status status-{{ task.status }}">{{ task.get_status_display }}</span>
+            </p>
+        </div>
+        <div class="task-actions">
+            {% if task.status == status.IN_PROGRESS %}
+            <form method="post" action="{% url 'task_submit' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm" type="submit">Tandai selesai</button>
+            </form>
+            <form method="post" action="{% url 'task_abandon' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-ghost" type="submit">Lepas</button>
+            </form>
+            {% else %}
+            <span class="hint">Menunggu persetujuan pembuat.</span>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+
+<section class="section">
+    <h2>Tugas buatan saya</h2>
+    {% for task in my_tasks %}
+    <article class="task">
+        <div class="task-body">
+            <div class="task-top">
+                <h3>{{ task.title }}</h3>
+                <span class="reward">{{ task.reward }} kredit</span>
+            </div>
+            {% if task.description %}
+            <p class="desc">{{ task.description|linebreaksbr }}</p>
+            {% endif %}
+            <p class="meta">
+                <span class="status status-{{ task.status }}">{{ task.get_status_display }}</span>
+                {% if task.worker %} &middot; dikerjakan {{ task.worker.username }}{% endif %}
+                &middot; {{ task.created_at|date:"d M Y, H:i" }}
+            </p>
+        </div>
+        <div class="task-actions">
+            {% if task.status == status.OPEN %}
+            <form method="post" action="{% url 'task_cancel' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-ghost" type="submit">Batalkan</button>
+            </form>
+            {% elif task.status == status.SUBMITTED %}
+            <form method="post" action="{% url 'task_approve' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm" type="submit">Setujui</button>
+            </form>
+            <form method="post" action="{% url 'task_reject' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-ghost" type="submit">Minta revisi</button>
+            </form>
+            {% endif %}
+        </div>
+    </article>
+    {% empty %}
+    <p class="empty">Kamu belum membuat tugas. Klik "Buat tugas" untuk memulai.</p>
+    {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk · TaskHub{% endblock %}
+
+{% block content %}
+<header>
+    <span class="badge">TaskHub</span>
+    <h1>Masuk</h1>
+    <p class="subtitle">Silakan masuk untuk melanjutkan.</p>
+</header>
+
+{% if form.non_field_errors %}
+<div class="alert">
+    {% for error in form.non_field_errors %}
+    <p>{{ error }}</p>
+    {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" class="auth-form">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}
+        <p class="error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn">Masuk</button>
+</form>
+
+<footer>
+    <p>Belum punya akun? <a href="{% url 'register' %}">Buat akun</a></p>
+</footer>
+{% endblock %}

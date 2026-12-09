@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Buat Tugas · TaskHub{% endblock %}
+
+{% block content %}
+<header>
+    <span class="badge">Tugas Baru</span>
+    <h1>Buat Tugas</h1>
+    <p class="subtitle">
+        Saldo kamu {{ profile.credits }} kredit. Reward akan ditahan dari saldo
+        dan dibayarkan ke pengerja setelah kamu menyetujui hasilnya.
+    </p>
+</header>
+
+{% if form.non_field_errors %}
+<div class="alert">
+    {% for error in form.non_field_errors %}
+    <p>{{ error }}</p>
+    {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" class="auth-form">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <div class="helptext">{{ field.help_text }}</div>
+        {% endif %}
+        {% for error in field.errors %}
+        <p class="error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn">Buat tugas</button>
+</form>
+
+<footer>
+    <p><a href="{% url 'home' %}">Kembali ke dashboard</a></p>
+</footer>
+{% endblock %}

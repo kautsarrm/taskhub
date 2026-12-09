@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Buat Akun · TaskHub{% endblock %}
+
+{% block content %}
+<header>
+    <span class="badge">TaskHub</span>
+    <h1>Buat Akun</h1>
+    <p class="subtitle">Daftar untuk mulai menggunakan TaskHub.</p>
+</header>
+
+{% if form.non_field_errors %}
+<div class="alert">
+    {% for error in form.non_field_errors %}
+    <p>{{ error }}</p>
+    {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" class="auth-form">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <div class="helptext">{{ field.help_text|safe }}</div>
+        {% endif %}
+        {% for error in field.errors %}
+        <p class="error">{{ error }}</p>
+        {% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn">Daftar</button>
+</form>
+
+<footer>
+    <p>Sudah punya akun? <a href="{% url 'login' %}">Masuk</a></p>
+</footer>
+{% endblock %}

@@ -1,0 +1,100 @@
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+
+STARTING_CREDITS = 100
+
+
+class Profile(models.Model):
+    """Saldo kredit milik setiap user."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='profile',
+    )
+    credits = models.PositiveIntegerField(default=STARTING_CREDITS)
+
+    def __str__(self):
+        return f'{self.user.username} ({self.credits} kredit)'
+
+
+class Task(models.Model):
+    """Tugas yang dibuat seorang user dan bisa dikerjakan user lain."""
+
+    class Status(models.TextChoices):
+        OPEN = 'open', 'Terbuka'
+        IN_PROGRESS = 'in_progress', 'Dikerjakan'
+        SUBMITTED = 'submitted', 'Menunggu persetujuan'
+        COMPLETED = 'completed', 'Selesai'
+        CANCELLED = 'cancelled', 'Dibatalkan'
+
+    creator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='created_tasks',
+    )
+    worker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='assigned_tasks',
+    )
+    title = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    reward = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
+        help_text='Jumlah kredit yang diterima pengerja tugas.',
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.OPEN,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Tugas'
+        verbose_name_plural = 'Tugas'
+
+    def __str__(self):
+        return f'{self.title} ({self.get_status_display()})'
+
+    @property
+    def is_open(self):
+        return self.status == self.Status.OPEN
+
+    @property
+    def is_completed(self):
+        return self.status == self.Status.COMPLETED
+
+
+class CreditTransaction(models.Model):
+    """Catatan perpindahan kredit agar saldo bisa diaudit."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='credit_transactions',
+    )
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='credit_transactions',
+    )
+    amount = models.IntegerField()
+    description = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Transaksi Kredit'
+        verbose_name_plural = 'Transaksi Kredit'
+
+    def __str__(self):
+        return f'{self.user.username}: {self.amount:+d} kredit'
