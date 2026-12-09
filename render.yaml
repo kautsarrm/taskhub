@@ -11,7 +11,7 @@ services:
     runtime: python
     plan: free
     buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
-    startCommand: "python manage.py migrate --noinput && gunicorn taskhub.wsgi:application --bind 0.0.0.0:$PORT --workers 3"
+    startCommand: "python manage.py migrate --noinput && python manage.py ensure_superuser && gunicorn taskhub.wsgi:application --bind 0.0.0.0:$PORT --workers 3"
     healthCheckPath: /health
     envVars:
       - key: DJANGO_DEBUG
@@ -28,6 +28,12 @@ services:
         value: "True"
       - key: DJANGO_SECURE_HSTS_SECONDS
         value: "31536000"
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: "admin"
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
       - key: DB_ENGINE
         value: "django.db.backends.postgresql"
       - key: DB_NAME

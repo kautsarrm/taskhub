@@ -114,19 +114,29 @@ service bisa dibuat otomatis lewat Blueprint.
    - Database PostgreSQL `taskhub-db`
    - Environment variable produksi secara otomatis
 5. Setelah selesai, buka URL `https://taskhub-xxxx.onrender.com`.
-6. Buat akun admin lewat tab **Shell** di Render:
-
-   ```bash
-   python manage.py createsuperuser
-   ```
+6. Saat membuat Blueprint, Render akan meminta nilai untuk
+   **`DJANGO_SUPERUSER_EMAIL`** dan **`DJANGO_SUPERUSER_PASSWORD`**.
+   Akun admin `admin` dibuat otomatis saat deploy pertama.
+   (Bisa juga diisi/diubah nanti di tab **Environment** lalu redeploy.)
 
 Catatan Render free tier:
-- Web service tidur setelah tidak ada aktivitas, kunjungan pertama bisa lambat.
+- Web service tidur setelah 15 menit tanpa aktivitas. Kunjungan pertama
+  butuh sekitar 1 menit untuk bangun. UptimeRobot bisa dipakai agar tetap
+  aktif, tetapi tetap ada batas jam gratis per bulan.
+- Free web service **tidak punya akses Shell**, karena itu admin dibuat lewat
+  `ensure_superuser` (environment variable), bukan `createsuperuser`.
+- Free PostgreSQL **kedaluwarsa 30 hari setelah dibuat** (ada masa tenggang
+  14 hari untuk upgrade). Untuk pemakaian jangka panjang, upgrade database ke
+  paket berbayar atau pindahkan ke PostgreSQL lain.
+- Hanya boleh ada satu database PostgreSQL free per workspace.
 - Database free cocok untuk demo/pengembangan, bukan untuk produksi serius.
 - Jika memakai custom domain, tambahkan domain tersebut ke
   `DJANGO_ALLOWED_HOSTS` dan `DJANGO_CSRF_TRUSTED_ORIGINS` di dashboard Render.
 - Data production dimulai dari database kosong; database lokal SQLite tidak
   ikut ter-deploy.
+- Selama `DJANGO_SUPERUSER_PASSWORD` masih diisi, password akun admin akan
+  di-reset ke nilai itu setiap service restart. Setelah yakin, hapus variabel
+  tersebut jika tidak ingin reset otomatis.
 
 ### Monitoring
 

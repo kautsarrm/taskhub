@@ -1,4 +1,9 @@
+import os
+from io import StringIO
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -13,6 +18,30 @@ class HealthCheckTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {'status': 'ok'})
         self.assertEqual(self.client.get('/health/').status_code, 200)
+
+
+class EnsureSuperuserTests(TestCase):
+    def test_creates_superuser_from_env(self):
+        env = {
+            'DJANGO_SUPERUSER_USERNAME': 'admin',
+            'DJANGO_SUPERUSER_EMAIL': 'admin@example.com',
+            'DJANGO_SUPERUSER_PASSWORD': 'rahasia-admin-123',
+        }
+        with patch.dict(os.environ, env):
+            call_command('ensure_superuser', stdout=StringIO())
+
+        user = User.objects.get(username='admin')
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+        self.assertEqual(user.email, 'admin@example.com')
+        self.assertTrue(user.check_password('rahasia-admin-123'))
+
+    def test_skips_when_env_missing(self):
+        env = {'DJANGO_SUPERUSER_USERNAME': '', 'DJANGO_SUPERUSER_PASSWORD': ''}
+        with patch.dict(os.environ, env):
+            call_command('ensure_superuser', stdout=StringIO())
+
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
 
 
 class TaskFlowTests(TestCase):

@@ -7,6 +7,7 @@ siap dijalankan di server produksi (VPS, Render, Railway, Docker, dll).
 """
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -157,6 +158,11 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+# Saat menjalankan `manage.py test`, pakai hasher cepat supaya test tidak lambat.
+# Ini tidak memengaruhi keamanan password di development maupun produksi.
+if 'test' in sys.argv:
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 
 # Internationalization
