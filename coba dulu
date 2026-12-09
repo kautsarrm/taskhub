@@ -1,0 +1,106 @@
+
+import sqlite3
+
+# ==================================
+# DATABASE PACIL SURUH
+# ==================================
+
+DATABASE_NAME = "pacil_sur uh.db".replace(" ", "")
+
+
+def connect_db():
+    """Menghubungkan program dengan database."""
+    conn = sqlite3.connect(DATABASE_NAME)
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def create_tables():
+    """Membuat seluruh tabel database Pacil Suruh."""
+
+    conn = connect_db()
+    cursor = conn.cursor()
+
+    # 1. Tabel Users
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nama TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            no_hp TEXT
+        )
+    """)
+
+    # 2. Tabel Tasks
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS tasks (
+            task_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            requester_id INTEGER NOT NULL,
+            helper_id INTEGER,
+            judul TEXT NOT NULL,
+            deskripsi TEXT NOT NULL,
+            lokasi_ambil TEXT NOT NULL,
+            lokasi_tujuan TEXT NOT NULL,
+            harga_jasa INTEGER NOT NULL CHECK (harga_jasa >= 0),
+            status TEXT NOT NULL DEFAULT 'Open'
+                CHECK (status IN (
+                    'Open',
+                    'Accepted',
+                    'In Progress',
+                    'Completed',
+                    'Cancelled'
+                )),
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+
+            FOREIGN KEY (requester_id) REFERENCES users(user_id),
+            FOREIGN KEY (helper_id) REFERENCES users(user_id),
+            CHECK (helper_id IS NULL OR helper_id != requester_id)
+        )
+    """)
+
+    # 3. Tabel Payments
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS payments (
+            payment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER NOT NULL UNIQUE,
+            jumlah_bayar INTEGER NOT NULL CHECK (jumlah_bayar >= 0),
+            metode_bayar TEXT,
+            status_bayar TEXT NOT NULL DEFAULT 'Pending'
+                CHECK (status_bayar IN (
+                    'Pending',
+                    'Paid',
+                    'Refunded'
+                )),
+
+            FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+        )
+    """)
+
+    # 4. Tabel Reviews
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS reviews (
+            review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_id INTEGER NOT NULL,
+            reviewer_id INTEGER NOT NULL,
+            rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            komentar TEXT,
+
+            FOREIGN KEY (task_id) REFERENCES tasks(task_id),
+            FOREIGN KEY (reviewer_id) REFERENCES users(user_id),
+            UNIQUE (task_id, reviewer_id)
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+    print("Database Pacil Suruh berhasil dibuat!")
+
+
+# ==================================
+# MENJALANKAN DATABASE
+# ==================================
+
+if __name__ == "__main__":
+    create_tables()
