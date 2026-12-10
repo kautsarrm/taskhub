@@ -262,3 +262,52 @@ class ChatTests(TestCase):
         response = self.client.get(url, {'after': old.pk})
         self.assertEqual(response.json()['messages'][0]['id'], new.pk)
         self.assertEqual(response.json()['messages'][0]['body'], 'Pesan baru')
+
+
+class SearchTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user('alice', password='rahasia123')
+        self.bob = User.objects.create_user('bob', password='rahasia123')
+        self.task = Task.objects.create(
+            creator=self.alice,
+            title='Desain poster promo',
+            description='Poster untuk acara kampus.',
+            reward=25,
+        )
+        self.client.login(username='bob', password='rahasia123')
+
+    def test_search_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse('search'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_search_matches_task_title(self):
+        response = self.client.get(reverse('search'), {'q': 'poster'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Desain poster promo')
+        self.assertEqual(list(response.context['tasks']), [self.task])
+
+    def test_search_matches_task_description(self):
+        response = self.client.get(reverse('search'), {'q': 'kampus'})
+        self.assertEqual(list(response.context['tasks']), [self.task])
+
+    def test_search_matches_accounts(self):
+        response = self.client.get(reverse('search'), {'q': 'alice'})
+        self.assertIn(self.alice, list(response.context['accounts']))
+        self.assertContains(response, 'alice')
+
+    def test_empty_query_has_no_results(self):
+        response = self.client.get(reverse('search'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['tasks']), [])
+        self.assertEqual(list(response.context['accounts']), [])
+
+    def test_profile_shows_open_tasks(self):
+        response = self.client.get(reverse('profile', args=['alice']))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Desain poster promo')
+        self.assertContains(response, '1 terbuka')
+
+    def test_profile_unknown_user_returns_404(self):
+        response = self.client.get(reverse('profile', args=['tidak-ada']))
+        self.assertEqual(response.status_code, 404)

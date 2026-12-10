@@ -12,6 +12,10 @@
         {% if user.is_authenticated %}
         <nav class="nav">
             <a class="brand" href="{% url 'home' %}">TaskHub</a>
+            <form class="nav-search" method="get" action="{% url 'search' %}" role="search">
+                <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Cari tugas atau akun" aria-label="Cari tugas atau akun">
+                <button class="btn btn-sm" type="submit">Cari</button>
+            </form>
             <div class="nav-links">
                 <a class="nav-link" href="{% url 'inbox' %}">Pesan</a>
                 <a class="nav-link" href="{% url 'task_create' %}">+ Buat tugas</a>

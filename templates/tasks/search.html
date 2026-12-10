@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Cari · TaskHub{% endblock %}
+
+{% block card_class %}wide{% endblock %}
+
+{% block content %}
+<header class="page-head">
+    <div>
+        <span class="badge">Pencarian</span>
+        <h1>Cari</h1>
+        {% if query %}
+        <p class="subtitle">Hasil untuk &ldquo;{{ query }}&rdquo;.</p>
+        {% else %}
+        <p class="subtitle">
+            Cari tugas berdasarkan judul, deskripsi, atau pembuatnya &mdash; atau cari akun.
+        </p>
+        {% endif %}
+    </div>
+</header>
+
+<form class="search-form" method="get" action="{% url 'search' %}" role="search">
+    <input type="search" name="q" value="{{ query }}" placeholder="Contoh: desain poster, atau username" aria-label="Kata kunci pencarian" autofocus>
+    <button class="btn" type="submit">Cari</button>
+</form>
+
+{% if query %}
+<section class="section">
+    <h2>Tugas <span class="count">{{ tasks|length }}</span></h2>
+    {% for task in tasks %}
+    <article class="task">
+        <div class="task-body">
+            <div class="task-top">
+                <h3>{{ task.title }}</h3>
+                <span class="reward">{{ task.reward }} kredit</span>
+            </div>
+            {% if task.description %}
+            <p class="desc">{{ task.description|linebreaksbr }}</p>
+            {% endif %}
+            <p class="meta">
+                <span class="status status-{{ task.status }}">{{ task.get_status_display }}</span>
+                &middot;
+                <a class="inline-link" href="{% url 'profile' task.creator.username %}">{{ task.creator.username }}</a>
+                &middot; {{ task.created_at|date:"d M Y, H:i" }}
+            </p>
+        </div>
+        <div class="task-actions">
+            {% if task.creator_id == user.id %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">Chat</a>
+            {% elif task.status == status.OPEN %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">Nego</a>
+            <form method="post" action="{% url 'task_take' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm" type="submit">Ambil tugas</button>
+            </form>
+            {% elif task.worker_id == user.id %}
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">Chat</a>
+            {% endif %}
+        </div>
+    </article>
+    {% empty %}
+    <p class="empty">Tidak ada tugas yang cocok dengan &ldquo;{{ query }}&rdquo;.</p>
+    {% endfor %}
+</section>
+
+<section class="section">
+    <h2>Akun <span class="count">{{ accounts|length }}</span></h2>
+    <div class="user-list">
+        {% for account in accounts %}
+        <a class="user-row" href="{% url 'profile' account.username %}">
+            <span class="avatar">{{ account.username|first|upper }}</span>
+            <span class="user-info">
+                <strong>{{ account.username }}{% if account == user %} <span class="hint">(kamu)</span>{% endif %}</strong>
+                <span class="user-meta">
+                    Bergabung {{ account.date_joined|date:"d M Y" }}
+                    &middot; {{ account.open_tasks }} tugas terbuka
+                </span>
+            </span>
+        </a>
+        {% empty %}
+        <p class="empty">Tidak ada akun yang cocok dengan &ldquo;{{ query }}&rdquo;.</p>
+        {% endfor %}
+    </div>
+</section>
+{% else %}
+<p class="empty">
+    Ketik kata kunci di atas. Pencarian mencakup judul dan deskripsi tugas,
+    nama pembuat tugas, serta username akun.
+</p>
+{% endif %}
+{% endblock %}

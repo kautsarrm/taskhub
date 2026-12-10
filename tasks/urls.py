@@ -3,6 +3,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('search/', views.search, name='search'),
+    path('users/<str:username>/', views.profile_detail, name='profile'),
     path('tasks/new/', views.create_task, name='task_create'),
     path('chats/', views.inbox, name='inbox'),
     path('tasks/<int:pk>/chat/', views.task_chat, name='task_chat'),

@@ -2,6 +2,7 @@
 
 Website tugas berbasis Django: user bisa membuat tugas dengan reward kredit,
 user lain bisa mengerjakannya, dan keduanya bisa bernegosiasi lewat chat.
+Tersedia juga pencarian tugas dan akun, serta profil publik berisi tugas terbuka.
 
 ## Menjalankan di komputer sendiri
 

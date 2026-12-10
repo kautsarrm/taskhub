@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ account.username }} · TaskHub{% endblock %}
+
+{% block card_class %}wide{% endblock %}
+
+{% block content %}
+<header class="profile-head">
+    <span class="avatar avatar-lg">{{ account.username|first|upper }}</span>
+    <div>
+        <span class="badge">Akun</span>
+        <h1 class="profile-name">{{ account.username }}</h1>
+        <p class="subtitle">
+            Bergabung {{ account.date_joined|date:"d M Y" }}
+            {% if is_me %}&middot; ini akunmu{% endif %}
+        </p>
+        <div class="profile-stats">
+            <span class="status status-open">{{ stats.open }} terbuka</span>
+            <span class="status status-in_progress">{{ stats.in_progress }} dikerjakan</span>
+            <span class="status status-completed">{{ stats.completed }} selesai</span>
+        </div>
+    </div>
+</header>
+
+<section class="section">
+    <h2>Tugas terbuka <span class="count">{{ open_tasks|length }}</span></h2>
+    {% for task in open_tasks %}
+    <article class="task">
+        <div class="task-body">
+            <div class="task-top">
+                <h3>{{ task.title }}</h3>
+                <span class="reward">{{ task.reward }} kredit</span>
+            </div>
+            {% if task.description %}
+            <p class="desc">{{ task.description|linebreaksbr }}</p>
+            {% endif %}
+            <p class="meta">
+                {{ task.created_at|date:"d M Y, H:i" }}
+            </p>
+        </div>
+        {% if not is_me %}
+        <div class="task-actions">
+            <a class="btn btn-sm btn-ghost" href="{% url 'task_chat' task.pk %}">Nego</a>
+            <form method="post" action="{% url 'task_take' task.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-sm" type="submit">Ambil tugas</button>
+            </form>
+        </div>
+        {% endif %}
+    </article>
+    {% empty %}
+    <p class="empty">
+        {% if is_me %}
+        Kamu belum punya tugas terbuka. <a class="inline-link" href="{% url 'task_create' %}">Buat tugas</a>.
+        {% else %}
+        Akun ini belum punya tugas terbuka.
+        {% endif %}
+    </p>
+    {% endfor %}
+</section>
+{% endblock %}

@@ -1,7 +1,8 @@
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -47,6 +48,89 @@ def home(request):
         'status': Task.Status,
     }
     return render(request, 'home.html', context)
+
+
+@login_required
+def search(request):
+    """Cari tugas yang relevan dan akun pengguna."""
+    query = (request.GET.get('q') or '').strip()
+    tasks = Task.objects.none()
+    accounts = get_user_model().objects.none()
+
+    if query:
+        tasks = (
+            Task.objects.filter(
+                Q(title__icontains=query)
+                | Q(description__icontains=query)
+                | Q(creator__username__icontains=query)
+            )
+            .select_related('creator', 'worker')
+            .annotate(
+                title_match=Case(
+                    When(title__icontains=query, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                ),
+                open_first=Case(
+                    When(status=Task.Status.OPEN, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                ),
+            )
+            .order_by('title_match', 'open_first', '-created_at')[:50]
+        )
+        accounts = (
+            get_user_model()
+            .objects.filter(
+                Q(username__icontains=query)
+                | Q(first_name__icontains=query)
+                | Q(last_name__icontains=query)
+            )
+            .annotate(
+                open_tasks=Count(
+                    'created_tasks',
+                    filter=Q(created_tasks__status=Task.Status.OPEN),
+                )
+            )
+            .order_by('username')[:20]
+        )
+
+    context = {
+        'query': query,
+        'tasks': tasks,
+        'accounts': accounts,
+        'status': Task.Status,
+    }
+    return render(request, 'tasks/search.html', context)
+
+
+@login_required
+def profile_detail(request, username):
+    """Profil publik ringkas: statistik tugas dan daftar tugas terbuka."""
+    account = get_object_or_404(get_user_model(), username=username)
+    open_tasks = (
+        Task.objects.filter(creator=account, status=Task.Status.OPEN)
+        .select_related('creator')
+        .order_by('-created_at')[:50]
+    )
+
+    context = {
+        'account': account,
+        'open_tasks': open_tasks,
+        'is_me': account.pk == request.user.pk,
+        'stats': {
+            'open': Task.objects.filter(
+                creator=account, status=Task.Status.OPEN
+            ).count(),
+            'in_progress': Task.objects.filter(
+                creator=account, status=Task.Status.IN_PROGRESS
+            ).count(),
+            'completed': Task.objects.filter(
+                creator=account, status=Task.Status.COMPLETED
+            ).count(),
+        },
+    }
+    return render(request, 'tasks/profile.html', context)
 
 
 @login_required
