@@ -5,9 +5,16 @@ on:
     branches: [main, master]
   pull_request:
 
+# Hanya jalankan pemeriksaan terbaru per branch agar push beruntun tidak
+# meninggalkan run lama yang membingungkan.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
