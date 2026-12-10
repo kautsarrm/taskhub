@@ -2,12 +2,15 @@ from django.urls import path
 
 from . import views
 
+app_name = 'tasks'
+
 urlpatterns = [
-    path('tasks/new/', views.create_task, name='task_create'),
-    path('tasks/<int:pk>/take/', views.take_task, name='task_take'),
-    path('tasks/<int:pk>/submit/', views.submit_task, name='task_submit'),
-    path('tasks/<int:pk>/approve/', views.approve_task, name='task_approve'),
-    path('tasks/<int:pk>/reject/', views.reject_task, name='task_reject'),
-    path('tasks/<int:pk>/cancel/', views.cancel_task, name='task_cancel'),
-    path('tasks/<int:pk>/abandon/', views.abandon_task, name='task_abandon'),
+    path('', views.task_list, name='list'),
+    path('mine/', views.my_tasks, name='mine'),
+    path('new/', views.task_create, name='create'),
+    path('<int:pk>/', views.task_detail, name='detail'),
+    path('<int:pk>/edit/', views.task_edit, name='edit'),
+    path('<int:pk>/publish/', views.task_publish, name='publish'),
+    path('<int:pk>/cancel/', views.task_cancel, name='cancel'),
+    path('<int:pk>/report/', views.task_report, name='report'),
 ]

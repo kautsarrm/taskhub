@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+
+{% block title %}Profil &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Profil &amp; verifikasi</h1>
+        <p>{{ user.display_name }} &middot; {{ user.email }}</p>
+    </div>
+    <a class="btn secondary" href="{% url 'accounts:edit_profile' %}">Edit profil</a>
+</div>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);">
+    <section class="card stack">
+        <div class="row between">
+            <h2>Verifikasi akun</h2>
+            <span class="badge accent">Level {{ user.verification_level }}</span>
+        </div>
+
+        <div class="verify-row">
+            <div>
+                <strong>Email</strong>
+                <div class="small muted">{{ user.email }}</div>
+            </div>
+            {% if user.email_verified %}
+                <span class="badge success">Terverifikasi</span>
+            {% else %}
+                <form method="post" action="{% url 'accounts:resend_email' %}">
+                    {% csrf_token %}
+                    <button class="btn secondary small" type="submit">Kirim tautan</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="verify-row">
+            <div>
+                <strong>Nomor HP</strong>
+                <div class="small muted">{{ user.masked_phone|default:'Belum diatur' }}</div>
+            </div>
+            {% if user.phone_verified %}
+                <span class="badge success">Terverifikasi</span>
+            {% else %}
+                <a class="btn secondary small" href="{% url 'accounts:verify_phone' %}">Verifikasi</a>
+            {% endif %}
+        </div>
+
+        <div class="verify-row">
+            <div>
+                <strong>KTP + selfie</strong>
+                <div class="small muted">Diperlukan untuk level 2 dan penarikan dana (fase berikutnya).</div>
+            </div>
+            <span class="badge">Belum tersedia</span>
+        </div>
+
+        <p class="small muted">
+            Batas level saat ini: nilai task maksimal
+            <strong>{{ level.max_task_value|rupiah }}</strong>,
+            maksimal <strong>{{ level.max_active_tasks }}</strong> task aktif.
+            {% if not level.can_withdraw %}Penarikan dana belum aktif.{% endif %}
+        </p>
+    </section>
+
+    <aside class="card stack">
+        <h2>Aktivitas</h2>
+        <dl class="meta-list">
+            <div>
+                <dt>Task aktif</dt>
+                <dd>{{ active_tasks }}</dd>
+            </div>
+            <div>
+                <dt>Chat</dt>
+                <dd><a href="{% url 'chat:list' %}">Buka kotak masuk</a></dd>
+            </div>
+            <div>
+                <dt>Bergabung</dt>
+                <dd>{{ user.date_joined|date:'d M Y' }}</dd>
+            </div>
+        </dl>
+    </aside>
+</div>
+
+<section class="card" style="margin-top: 18px;">
+    <h2 style="margin-bottom: 12px;">Tangga level</h2>
+    <div class="stack-sm">
+        {% for item in levels %}
+            <div class="level-card{% if item.level == user.verification_level %} current{% endif %}">
+                <div>
+                    <strong>Level {{ item.level }} &middot; {{ item.name }}</strong>
+                    <ul>
+                        <li>Nilai task maksimal {{ item.max_task_value|rupiah }}</li>
+                        <li>Maksimal {{ item.max_active_tasks }} task aktif</li>
+                        {% if item.can_withdraw %}<li>Dapat menarik dana (fase berikutnya)</li>{% endif %}
+                        {% if item.requires_kyc %}<li>Wajib KTP + selfie</li>{% endif %}
+                    </ul>
+                </div>
+                {% if item.level == user.verification_level %}
+                    <span class="badge accent">Sekarang</span>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="muted small">Admin belum mengisi data level verifikasi.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card" style="margin-top: 18px;">
+    <h2 style="margin-bottom: 12px;">Riwayat verifikasi</h2>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+                <tr><th>Jenis</th><th>Status</th><th>Tanggal</th><th>Catatan</th></tr>
+            </thead>
+            <tbody>
+                {% for item in verifications %}
+                    <tr>
+                        <td>{{ item.get_type_display }}</td>
+                        <td><span class="badge">{{ item.get_status_display }}</span></td>
+                        <td>{{ item.created_at|date:'d M Y H:i' }}</td>
+                        <td class="muted small">{{ item.rejection_reason|default:'-' }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="muted">Belum ada data verifikasi.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

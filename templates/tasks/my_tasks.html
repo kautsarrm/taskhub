@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+
+{% block title %}Task Saya &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Task saya</h1>
+        <p>Kelola draft, task yang sedang berjalan, dan riwayat pekerjaan.</p>
+    </div>
+    <a class="btn" href="{% url 'tasks:create' %}">Buat task</a>
+</div>
+
+{% if tasks %}
+    <div class="card table-wrap">
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>Judul</th>
+                    <th>Kategori</th>
+                    <th>Nilai</th>
+                    <th>Status</th>
+                    <th>Dibuat</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                    <tr>
+                        <td><a href="{% url 'tasks:detail' task.pk %}">{{ task.title }}</a></td>
+                        <td>{{ task.category.name }}</td>
+                        <td>{{ task.budget|rupiah }}</td>
+                        <td><span class="badge">{{ task.get_status_display }}</span></td>
+                        <td class="small muted">{{ task.created_at|date:'d M Y' }}</td>
+                        <td>
+                            <div class="row">
+                                {% if task.status == 'draft' %}
+                                    <a class="btn secondary small" href="{% url 'tasks:edit' task.pk %}">Edit</a>
+                                    <form method="post" action="{% url 'tasks:publish' task.pk %}">
+                                        {% csrf_token %}
+                                        <button class="btn small" type="submit">Publish</button>
+                                    </form>
+                                {% endif %}
+                                {% if task.status == 'published' or task.status == 'negotiating' or task.status == 'draft' %}
+                                    <form method="post" action="{% url 'tasks:cancel' task.pk %}" onsubmit="return confirm('Batalkan task ini?');">
+                                        {% csrf_token %}
+                                        <button class="btn danger small" type="submit">Batal</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>Kamu belum membuat task.</p>
+        <p class="small" style="margin-top: 8px;"><a href="{% url 'tasks:create' %}">Buat task pertama</a></p>
+    </div>
+{% endif %}
+{% endblock %}

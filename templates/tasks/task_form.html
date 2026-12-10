@@ -1,43 +1,47 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% load core_extras %}
 
-{% block title %}Buat Tugas · TaskHub{% endblock %}
+{% block title %}{% if is_edit %}Edit Task{% else %}Buat Task{% endif %} &middot; TaskHub{% endblock %}
 
 {% block content %}
-<header>
-    <span class="badge">Tugas Baru</span>
-    <h1>Buat Tugas</h1>
-    <p class="subtitle">
-        Saldo kamu {{ profile.credits }} kredit. Reward akan ditahan dari saldo
-        dan dibayarkan ke pengerja setelah kamu menyetujui hasilnya.
+<div class="card wide">
+    <h1>{% if is_edit %}Edit draft task{% else %}Buat task baru{% endif %}</h1>
+    <p class="muted small" style="margin: 6px 0 18px;">
+        Deskripsi publik terlihat semua orang. Instruksi privat dan lokasi spesifik
+        disimpan terenkripsi dan hanya dibuka setelah perjanjian.
+        {% if level %}Level kamu saat ini: <strong>{{ level.level }} &middot; {{ level.name }}</strong>.{% endif %}
     </p>
-</header>
 
-{% if form.non_field_errors %}
-<div class="alert">
-    {% for error in form.non_field_errors %}
-    <p>{{ error }}</p>
-    {% endfor %}
-</div>
-{% endif %}
-
-<form method="post" class="auth-form">
-    {% csrf_token %}
-    {% for field in form %}
-    <div class="field">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}
-        <div class="helptext">{{ field.help_text }}</div>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="flash error">{{ form.non_field_errors }}</div>
         {% endif %}
-        {% for error in field.errors %}
-        <p class="error">{{ error }}</p>
-        {% endfor %}
-    </div>
-    {% endfor %}
-    <button type="submit" class="btn">Buat tugas</button>
-</form>
 
-<footer>
-    <p><a href="{% url 'home' %}">Kembali ke dashboard</a></p>
-</footer>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+            {% include 'partials/field.html' with field=form.title %}
+            {% include 'partials/field.html' with field=form.category %}
+            {% include 'partials/field.html' with field=form.area %}
+            {% include 'partials/field.html' with field=form.budget %}
+            {% include 'partials/field.html' with field=form.location_hint %}
+        </div>
+
+        {% include 'partials/field.html' with field=form.public_description %}
+        {% include 'partials/field.html' with field=form.private_instructions %}
+        {% include 'partials/field.html' with field=form.location_detail %}
+
+        <div class="flash info small" style="margin-top: 8px;">
+            Dengan mempublish, kamu menyatakan task ini legal, aman, dan tidak meminta
+            OTP, kata sandi, atau pembayaran di luar platform.
+        </div>
+
+        <div class="form-actions">
+            <button class="btn" type="submit" name="action" value="publish">
+                {% if is_edit %}Simpan &amp; publish{% else %}Publish task{% endif %}
+            </button>
+            <button class="btn secondary" type="submit" name="action" value="draft">Simpan draft</button>
+            <a class="btn secondary" href="{% url 'tasks:mine' %}">Batal</a>
+        </div>
+    </form>
+</div>
 {% endblock %}

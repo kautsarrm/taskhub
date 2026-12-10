@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Chat</h1>
+        <p>Negosiasi dan koordinasi tercatat di TaskHub untuk perlindungan kedua pihak.</p>
+    </div>
+</div>
+
+{% if threads %}
+    <div class="thread-list">
+        {% for thread in threads %}
+            <a class="thread-item" href="{% url 'chat:detail' thread.pk %}">
+                <div class="row between">
+                    <span class="title">{{ thread.task.title }}</span>
+                    {% if thread.unread %}<span class="badge accent">{{ thread.unread }} baru</span>{% endif %}
+                </div>
+                <div class="small muted" style="margin-top: 4px;">
+                    {% if thread.initiator_id == user.pk %}dengan {{ thread.owner.display_name }}{% else %}dengan {{ thread.initiator.display_name }}{% endif %}
+                    &middot; {{ thread.updated_at|date:'d M H:i' }}
+                </div>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>Belum ada percakapan.</p>
+        <p class="small" style="margin-top: 8px;">
+            Buka <a href="{% url 'tasks:list' %}">daftar task</a> dan mulai negosiasi pada task yang kamu minati.
+        </p>
+    </div>
+{% endif %}
+{% endblock %}

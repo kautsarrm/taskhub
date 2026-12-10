@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Laporkan Task &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="card narrow">
+    <h1>Laporkan task</h1>
+    <p class="muted small" style="margin: 6px 0 18px;">
+        Task: <strong>{{ task.title }}</strong>. Laporan palsu dapat membuat akun
+        kamu dibatasi.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+            {% include 'partials/field.html' with field=field %}
+        {% endfor %}
+        <div class="form-actions">
+            <button class="btn danger" type="submit">Kirim laporan</button>
+            <a class="btn secondary" href="{% url 'tasks:detail' task.pk %}">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

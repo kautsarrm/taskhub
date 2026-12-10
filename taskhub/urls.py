@@ -1,19 +1,24 @@
-"""
-URL configuration for taskhub project.
+"""URL utama TaskHub."""
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-"""
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
 from . import views
 
+admin.site.site_header = 'TaskHub Admin'
+admin.site.site_title = 'TaskHub Admin'
+admin.site.index_title = 'Moderasi, verifikasi, dan operasional'
+
 urlpatterns = [
     path('', views.home, name='home'),
-    path('', include('tasks.urls')),
-    path('accounts/login/', views.TaskHubLoginView.as_view(), name='login'),
-    path('accounts/logout/', views.TaskHubLogoutView.as_view(), name='logout'),
-    path('accounts/register/', views.register, name='register'),
+    path('health/', views.health, name='health'),
+    path('tasks/', include('tasks.urls')),
+    path('accounts/', include('accounts.urls')),
+    path('chat/', include('chat.urls')),
     path('admin/', admin.site.urls),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

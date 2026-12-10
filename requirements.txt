@@ -1,6 +1,7 @@
-
-django~=5.2
-gunicorn
-psycopg2-binary
-python-dotenv
-whitenoise
+Django~=5.2
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+argon2-cffi>=23.1
+cryptography>=42.0
+whitenoise>=6.7
+gunicorn>=22.0

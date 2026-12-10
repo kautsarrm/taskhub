@@ -1,40 +1,46 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
 
-{% block title %}Buat Akun · TaskHub{% endblock %}
+{% block title %}Daftar &middot; TaskHub{% endblock %}
 
 {% block content %}
-<header>
-    <span class="badge">TaskHub</span>
-    <h1>Buat Akun</h1>
-    <p class="subtitle">Daftar untuk mulai menggunakan TaskHub.</p>
-</header>
+<div class="card wide">
+    <h1>Buat akun TaskHub</h1>
+    <p class="muted small" style="margin-bottom: 18px;">
+        Setelah mendaftar, verifikasi email dan nomor HP untuk mulai membuat atau
+        mengambil task. Level awal hanya bisa melihat daftar task.
+    </p>
 
-{% if form.non_field_errors %}
-<div class="alert">
-    {% for error in form.non_field_errors %}
-    <p>{{ error }}</p>
-    {% endfor %}
-</div>
-{% endif %}
-
-<form method="post" class="auth-form">
-    {% csrf_token %}
-    {% for field in form %}
-    <div class="field">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}
-        <div class="helptext">{{ field.help_text|safe }}</div>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="flash error">{{ form.non_field_errors }}</div>
         {% endif %}
-        {% for error in field.errors %}
-        <p class="error">{{ error }}</p>
-        {% endfor %}
-    </div>
-    {% endfor %}
-    <button type="submit" class="btn">Daftar</button>
-</form>
 
-<footer>
-    <p>Sudah punya akun? <a href="{% url 'login' %}">Masuk</a></p>
-</footer>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+            {% include 'partials/field.html' with field=form.email %}
+            {% include 'partials/field.html' with field=form.display_name %}
+            {% include 'partials/field.html' with field=form.phone %}
+            {% include 'partials/field.html' with field=form.city %}
+            {% include 'partials/field.html' with field=form.password1 %}
+            {% include 'partials/field.html' with field=form.password2 %}
+        </div>
+
+        <div class="checkbox-row" style="margin-top: 8px;">
+            {{ form.accept_terms }}
+            <label for="{{ form.accept_terms.id_for_label }}">{{ form.accept_terms.label }}</label>
+        </div>
+        {{ form.accept_terms.errors }}
+
+        <div class="form-actions">
+            <button class="btn" type="submit">Daftar</button>
+            <a class="btn secondary" href="{% url 'accounts:login' %}">Sudah punya akun</a>
+        </div>
+    </form>
+
+    <div class="divider"></div>
+    <p class="small muted">
+        Kami hanya mengirim OTP ke nomor HP kamu. Jangan berikan kode OTP kepada siapa pun,
+        termasuk yang mengaku admin TaskHub.
+    </p>
+</div>
 {% endblock %}

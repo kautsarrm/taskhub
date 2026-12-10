@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+
+{% block title %}Jelajahi Task &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Jelajahi task</h1>
+        <p>Temukan pekerjaan di sekitar kamu. Lokasi spesifik hanya dibuka setelah perjanjian.</p>
+    </div>
+    {% if user.is_authenticated %}
+        <a class="btn" href="{% url 'tasks:create' %}">Buat task</a>
+    {% else %}
+        <a class="btn" href="{% url 'accounts:register' %}">Daftar untuk mulai</a>
+    {% endif %}
+</div>
+
+<form class="filters" method="get" role="search">
+    <div>
+        <label class="small muted" for="q">Cari</label>
+        <input type="search" id="q" name="q" value="{{ q }}" placeholder="Contoh: antar paket, bersih-bersih">
+    </div>
+    <div>
+        <label class="small muted" for="category">Kategori</label>
+        <select id="category" name="category">
+            <option value="">Semua kategori</option>
+            {% for category in categories %}
+                <option value="{{ category.slug }}" {% if category.slug == selected_category %}selected{% endif %}>{{ category.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="small muted" for="area">Area</label>
+        <select id="area" name="area">
+            <option value="">Semua area</option>
+            {% for area in areas %}
+                <option value="{{ area.pk }}" {% if area.pk|stringformat:'s' == selected_area %}selected{% endif %}>{{ area }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div style="display:flex; align-items:flex-end;">
+        <button class="btn secondary" type="submit" style="width:100%;">Terapkan</button>
+    </div>
+</form>
+
+{% if tasks %}
+    <div class="grid">
+        {% for task in tasks %}
+            <article class="task-card">
+                <div class="row between">
+                    <span class="badge">{{ task.category.name }}</span>
+                    <span class="task-budget">{{ task.budget|rupiah }}</span>
+                </div>
+                <h2><a href="{% url 'tasks:detail' task.pk %}">{{ task.title }}</a></h2>
+                <p class="muted small clamp-3">{{ task.public_description }}</p>
+                <div class="task-meta">
+                    <span>{{ task.area }}</span>
+                    <span>&middot;</span>
+                    <span>{{ task.creator.display_name }}</span>
+                    <span>&middot;</span>
+                    <span>{{ task.published_at|date:'d M' }}</span>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination" aria-label="Navigasi halaman">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if selected_category %}&amp;category={{ selected_category|urlencode }}{% endif %}{% if selected_area %}&amp;area={{ selected_area|urlencode }}{% endif %}">&larr; Sebelumnya</a>
+            {% endif %}
+            <span>Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% if selected_category %}&amp;category={{ selected_category|urlencode }}{% endif %}{% if selected_area %}&amp;area={{ selected_area|urlencode }}{% endif %}">Berikutnya &rarr;</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="empty-state">
+        <p>Belum ada task yang cocok.</p>
+        {% if user.is_authenticated and user.verification_level >= 1 %}
+            <p class="small" style="margin-top:8px;"><a href="{% url 'tasks:create' %}">Buat task pertama kamu</a> atau ubah filter.</p>
+        {% else %}
+            <p class="small" style="margin-top:8px;">Coba ubah filter pencarian.</p>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+
+{% block title %}{{ task.title }} &middot; TaskHub{% endblock %}
+
+{% block content %}
+<p class="small" style="margin-bottom: 12px;"><a href="{% url 'tasks:list' %}">&larr; Kembali ke daftar task</a></p>
+
+<div class="detail-grid">
+    <section class="card stack">
+        <div>
+            <div class="row" style="margin-bottom: 8px;">
+                <span class="badge accent">{{ task.category.name }}</span>
+                <span class="badge">{{ task.get_status_display }}</span>
+                {% if task.risk_level != 'low' %}
+                    <span class="badge warning">Risiko {{ task.get_risk_level_display }}</span>
+                {% endif %}
+            </div>
+            <h1>{{ task.title }}</h1>
+            <p class="muted small" style="margin-top: 6px;">
+                Dipublikasikan {{ task.published_at|date:'d M Y H:i'|default:'-' }}
+                oleh {{ task.creator.display_name }}
+            </p>
+        </div>
+
+        <div class="prose">{{ task.public_description }}</div>
+
+        <div>
+            <h2 style="font-size: 1rem; margin-bottom: 6px;">Petunjuk lokasi</h2>
+            <p class="muted">{{ task.location_hint|default:'Tidak ada petunjuk tambahan.' }}</p>
+            <p class="small muted" style="margin-top: 6px;">
+                Area publik: {{ task.area }}. Alamat lengkap hanya dibuka untuk pelaksana
+                yang sudah terikat perjanjian.
+            </p>
+        </div>
+
+        {% if can_view_private %}
+            <div class="private-box">
+                <h3>Informasi privat (hanya kamu)</h3>
+                <p class="small"><strong>Lokasi spesifik:</strong> {{ task.location_detail|default:'-' }}</p>
+                <p class="small" style="margin-top: 6px;"><strong>Instruksi:</strong></p>
+                <div class="prose small">{{ task.private_instructions|default:'-' }}</div>
+            </div>
+        {% endif %}
+    </section>
+
+    <aside class="card stack">
+        <div>
+            <div class="muted small">Nilai task</div>
+            <div class="task-budget" style="font-size: 1.5rem;">{{ task.budget|rupiah }}</div>
+            <p class="small muted" style="margin-top: 4px;">
+                Biaya layanan 5% (min. Rp1.000) ditambahkan ke pembayaran pemberi task
+                pada fase escrow.
+            </p>
+        </div>
+
+        <dl class="meta-list">
+            <div>
+                <dt>Kategori</dt>
+                <dd>{{ task.category.name }}</dd>
+            </div>
+            <div>
+                <dt>Area</dt>
+                <dd>{{ task.area }}</dd>
+            </div>
+            <div>
+                <dt>Pemberi task</dt>
+                <dd>{{ task.creator.display_name }}</dd>
+            </div>
+            <div>
+                <dt>Batas publikasi</dt>
+                <dd>{{ task.expires_at|date:'d M Y'|default:'-' }}</dd>
+            </div>
+        </dl>
+
+        {% if is_owner %}
+            <div class="stack-sm">
+                {% if task.status == 'draft' %}
+                    <a class="btn" href="{% url 'tasks:edit' task.pk %}">Edit draft</a>
+                    <form method="post" action="{% url 'tasks:publish' task.pk %}">
+                        {% csrf_token %}
+                        <button class="btn secondary" type="submit" style="width:100%;">Publish sekarang</button>
+                    </form>
+                {% endif %}
+                {% if task.status == 'draft' or task.status == 'published' or task.status == 'negotiating' %}
+                    <form method="post" action="{% url 'tasks:cancel' task.pk %}" onsubmit="return confirm('Batalkan task ini?');">
+                        {% csrf_token %}
+                        <button class="btn danger" type="submit" style="width:100%;">Batalkan task</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% else %}
+            {% if existing_thread %}
+                <a class="btn" href="{% url 'chat:detail' existing_thread.pk %}">Buka negosiasi</a>
+            {% elif can_start_chat %}
+                <form method="post" action="{% url 'chat:start' task.pk %}">
+                    {% csrf_token %}
+                    <button class="btn" type="submit" style="width:100%;">Mulai negosiasi</button>
+                </form>
+            {% elif user.is_authenticated %}
+                <p class="small muted">Negosiasi belum tersedia untuk task ini.</p>
+            {% else %}
+                <a class="btn" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Masuk untuk bernegosiasi</a>
+            {% endif %}
+
+            {% if can_report %}
+                <a class="small" href="{% url 'tasks:report' task.pk %}">Laporkan task ini</a>
+            {% endif %}
+        {% endif %}
+
+        <p class="small muted">
+            Jangan berkomunikasi atau membayar di luar TaskHub. Transaksi di luar
+            platform tidak dilindungi.
+        </p>
+    </aside>
+</div>
+{% endblock %}

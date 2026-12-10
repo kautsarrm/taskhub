@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Verifikasi HP &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="card narrow">
+    <h1>Verifikasi nomor HP</h1>
+    <p class="muted small" style="margin: 6px 0 18px;">
+        Kode 6 digit dikirim ke nomor <strong>{{ masked_phone }}</strong>.
+        Di mode development, kode muncul di console server.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="flash error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% include 'partials/field.html' with field=form.code %}
+        <div class="form-actions">
+            <button class="btn" type="submit">Verifikasi</button>
+            <a class="btn secondary" href="{% url 'tasks:list' %}">Lewati dulu</a>
+        </div>
+    </form>
+
+    <div class="divider"></div>
+
+    <form method="post" action="{% url 'accounts:resend_otp' %}">
+        {% csrf_token %}
+        <p class="small muted" style="margin-bottom: 8px;">
+            Tidak menerima kode? Minta kode baru (maksimal 1 kali per menit).
+        </p>
+        <button class="btn secondary small" type="submit">Kirim ulang OTP</button>
+    </form>
+</div>
+{% endblock %}

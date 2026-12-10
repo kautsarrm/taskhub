@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat: {{ thread.task.title }} &middot; TaskHub{% endblock %}
+
+{% block content %}
+<p class="small" style="margin-bottom: 12px;">
+    <a href="{% url 'chat:list' %}">&larr; Semua chat</a>
+    &middot; <a href="{% url 'tasks:detail' thread.task.pk %}">{{ thread.task.title }}</a>
+</p>
+
+{% if is_staff_observer %}
+    <div class="flash warning">
+        Mode staf: kamu membuka percakapan ini sebagai pengamat. Akses ini dicatat di
+        audit log dan log akses chat.
+    </div>
+{% endif %}
+
+<div class="card">
+    <div class="row between" style="margin-bottom: 14px;">
+        <div>
+            <h2 style="font-size: 1.05rem;">{{ thread.task.title }}</h2>
+            <p class="small muted">
+                Kamu berkomunikasi dengan
+                {% if thread.initiator_id == user.pk %}{{ thread.owner.display_name }}{% else %}{{ thread.initiator.display_name }}{% endif %}
+            </p>
+        </div>
+        {% if not is_staff_observer %}
+            {% if is_blocked %}
+                <form method="post" action="{% url 'chat:unblock' thread.pk %}">
+                    {% csrf_token %}
+                    <button class="btn secondary small" type="submit">Buka blokir</button>
+                </form>
+            {% else %}
+                <form method="post" action="{% url 'chat:block' thread.pk %}" onsubmit="return confirm('Blokir pengguna ini?');">
+                    {% csrf_token %}
+                    <button class="btn danger small" type="submit">Blokir</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="chat-box">
+        <div class="chat-messages" id="chat-messages">
+            {% for message in chat_messages %}
+                {% if message.is_hidden and not user.is_staff %}
+                    <div class="bubble {% if message.sender_id == user.pk %}mine{% endif %} hidden-message">
+                        <div class="meta"><span>Pesan disembunyikan moderator</span></div>
+                    </div>
+                {% else %}
+                    <div class="bubble {% if message.sender_id == user.pk %}mine{% endif %}">
+                        <div class="meta">
+                            <strong>{{ message.sender.display_name }}</strong>
+                            <span>{{ message.created_at|date:'d M H:i' }}</span>
+                            {% if message.is_flagged %}<span class="badge warning">ditinjau</span>{% endif %}
+                        </div>
+                        <div class="body">{{ message.body }}</div>
+                        {% if not is_staff_observer and message.sender_id != user.pk %}
+                            <details style="margin-top: 6px;">
+                                <summary class="small muted" style="cursor: pointer;">Laporkan pesan ini</summary>
+                                <form method="post" action="{% url 'chat:report' thread.pk %}" style="margin-top: 8px;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="message_id" value="{{ message.pk }}">
+                                    <select name="reason" required style="margin-bottom: 6px;">
+                                        <option value="">Pilih alasan</option>
+                                        {% for value, label in report_reasons %}
+                                            <option value="{{ value }}">{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <textarea name="note" rows="2" maxlength="1000" placeholder="Keterangan (opsional)"></textarea>
+                                    <button class="btn danger small" type="submit" style="margin-top: 6px;">Kirim laporan</button>
+                                </form>
+                            </details>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% empty %}
+                <p class="muted small">Belum ada pesan. Mulai dengan menyapa dan jelaskan kebutuhanmu.</p>
+            {% endfor %}
+        </div>
+
+        {% if is_staff_observer %}
+            <p class="small muted">Staf tidak dapat mengirim pesan ke percakapan pengguna.</p>
+        {% elif is_blocked %}
+            <p class="small muted">Kamu memblokir pengguna ini. Buka blokir untuk mengirim pesan.</p>
+        {% else %}
+            <form class="chat-compose" method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="flash error">{{ form.non_field_errors }}</div>{% endif %}
+                {{ form.body }}
+                {{ form.body.errors }}
+                <div class="form-actions">
+                    <button class="btn" type="submit">Kirim</button>
+                    <span class="small muted">Maksimal 2000 karakter. Jangan kirim OTP atau data pribadi.</span>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if not is_staff_observer %}
+    <div class="card" style="margin-top: 18px;">
+        <h2 style="font-size: 1rem; margin-bottom: 8px;">Laporkan percakapan</h2>
+        <p class="small muted" style="margin-bottom: 10px;">
+            Gunakan jika terjadi pelecehan, penipuan, ajakan transaksi di luar platform,
+            atau permintaan data sensitif.
+        </p>
+        <form method="post" action="{% url 'chat:report' thread.pk %}">
+            {% csrf_token %}
+            <div class="grid" style="grid-template-columns: 1fr 2fr auto; align-items: end;">
+                <div>
+                    <label for="report-reason">Alasan</label>
+                    <select id="report-reason" name="reason" required>
+                        <option value="">Pilih alasan</option>
+                        {% for value, label in report_reasons %}
+                            <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="report-note">Keterangan</label>
+                    <input type="text" id="report-note" name="note" maxlength="1000" placeholder="Ringkas kejadiannya">
+                </div>
+                <div>
+                    <button class="btn danger" type="submit">Kirim</button>
+                </div>
+            </div>
+        </form>
+    </div>
+{% endif %}
+
+<script>
+    const box = document.getElementById('chat-messages');
+    if (box) { box.scrollTop = box.scrollHeight; }
+</script>
+{% endblock %}

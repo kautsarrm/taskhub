@@ -1,43 +1,19 @@
-from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.views import LoginView, LogoutView
-from django.shortcuts import redirect, render
-
-from tasks.views import home as task_home
+from django.db import connection
+from django.http import JsonResponse
+from django.shortcuts import redirect
 
 
-class TaskHubLoginView(LoginView):
-    """Halaman login dengan template khusus TaskHub."""
-
-    template_name = 'registration/login.html'
-    redirect_authenticated_user = True
-
-
-class TaskHubLogoutView(LogoutView):
-    """Logout lewat POST, lalu kembali ke halaman login."""
-
-    next_page = 'login'
-
-
-@login_required
 def home(request):
-    """Halaman utama TaskHub (dashboard tugas)."""
-    return task_home(request)
+    """Halaman utama adalah daftar task publik."""
+    return redirect('tasks:list')
 
 
-def register(request):
-    """Buat akun baru, lalu langsung login."""
-    if request.user.is_authenticated:
-        return redirect('home')
-
-    if request.method == 'POST':
-        form = UserCreationForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return redirect('home')
-    else:
-        form = UserCreationForm()
-
-    return render(request, 'registration/register.html', {'form': form})
+def health(request):
+    """Health check ringan untuk load balancer / monitoring."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+            cursor.fetchone()
+    except Exception:  # noqa: BLE001
+        return JsonResponse({'status': 'error', 'database': 'down'}, status=503)
+    return JsonResponse({'status': 'ok', 'database': 'up'})

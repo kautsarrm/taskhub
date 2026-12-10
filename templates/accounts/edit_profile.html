@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Profil &middot; TaskHub{% endblock %}
+
+{% block content %}
+<div class="card narrow">
+    <h1>Edit profil</h1>
+    <p class="muted small" style="margin: 6px 0 18px;">
+        Nama tampilan terlihat oleh pengguna lain. Jangan cantumkan nomor HP atau
+        alamat lengkap di profil publik.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="flash error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+            {% include 'partials/field.html' with field=field %}
+        {% endfor %}
+        <div class="form-actions">
+            <button class="btn" type="submit">Simpan</button>
+            <a class="btn secondary" href="{% url 'accounts:profile' %}">Batal</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
