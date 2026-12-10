@@ -23,9 +23,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DJANGO_SECURE_SSL_REDIRECT: '0'
       DJANGO_SECRET_KEY: ci-only-secret-key-not-for-production-0123456789
       DJANGO_DEBUG: '0'
+      DJANGO_SECURE_SSL_REDIRECT: '0'
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
       DB_ENGINE: postgres
       POSTGRES_DB: taskhub
