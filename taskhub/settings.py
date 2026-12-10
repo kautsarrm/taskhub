@@ -226,7 +226,7 @@ X_FRAME_OPTIONS = 'DENY'
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 if not DEBUG:
-    SECURE_SSL_REDIRECT = True
+    SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
     # Health check internal platform biasanya memakai HTTP; jangan di-redirect
     # agar status service tidak dianggap down.
     SECURE_REDIRECT_EXEMPT = [r'^health/?$']
