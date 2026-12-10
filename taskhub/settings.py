@@ -57,6 +57,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # WhiteNoise menyajikan file statis langsung dari Gunicorn saat DEBUG=False.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -88,15 +90,33 @@ WSGI_APPLICATION = 'taskhub.wsgi.application'
 # ---------------------------------------------------------------------------
 # Database
 # ---------------------------------------------------------------------------
-if os.environ.get('DB_ENGINE', 'sqlite').lower() == 'postgres':
+def env_first(*names: str, default: str = '') -> str:
+    """Ambil env var pertama yang terisi (mendukung nama lama dan baru)."""
+    for name in names:
+        value = os.environ.get(name)
+        if value not in (None, ''):
+            return value
+    return default
+
+
+# Nilai DB_ENGINE yang dianggap PostgreSQL. Nama lama
+# ``django.db.backends.postgresql`` tetap didukung agar konfigurasi deploy
+# sebelumnya tidak rusak.
+POSTGRES_ENGINE_ALIASES = {
+    'postgres',
+    'postgresql',
+    'django.db.backends.postgresql',
+}
+
+if os.environ.get('DB_ENGINE', 'sqlite').strip().lower() in POSTGRES_ENGINE_ALIASES:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('POSTGRES_DB', 'taskhub'),
-            'USER': os.environ.get('POSTGRES_USER', 'taskhub'),
-            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
-            'HOST': os.environ.get('POSTGRES_HOST', '127.0.0.1'),
-            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+            'NAME': env_first('POSTGRES_DB', 'DB_NAME', default='taskhub'),
+            'USER': env_first('POSTGRES_USER', 'DB_USER', default='taskhub'),
+            'PASSWORD': env_first('POSTGRES_PASSWORD', 'DB_PASSWORD', default=''),
+            'HOST': env_first('POSTGRES_HOST', 'DB_HOST', default='127.0.0.1'),
+            'PORT': env_first('POSTGRES_PORT', 'DB_PORT', default='5432'),
             'CONN_MAX_AGE': 60,
             'ATOMIC_REQUESTS': False,
         }
@@ -157,6 +177,17 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# WhiteNoise mengompres file statis saat collectstatic. Tanpa ini, Render
+# (Gunicorn + DEBUG=False) tidak punya server statis dan CSS/JS akan 404.
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
 # Media privat (bukti, dokumen) akan dipindah ke object storage pada fase 3-4.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -166,7 +197,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ---------------------------------------------------------------------------
 # Email & situs
 # ---------------------------------------------------------------------------
-SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
+SITE_URL = (
+    os.environ.get('SITE_URL')
+    or os.environ.get('RENDER_EXTERNAL_URL')
+    or 'http://127.0.0.1:8000'
+).rstrip('/')
 EMAIL_BACKEND = os.environ.get(
     'EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend'
 )
@@ -192,6 +227,9 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
+    # Health check internal platform biasanya memakai HTTP; jangan di-redirect
+    # agar status service tidak dianggap down.
+    SECURE_REDIRECT_EXEMPT = [r'^health/?$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
@@ -204,19 +242,39 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # ---------------------------------------------------------------------------
 # Enkripsi & hashing data sensitif
 # ---------------------------------------------------------------------------
-FIELD_ENCRYPTION_KEY = os.environ.get('FIELD_ENCRYPTION_KEY', '')
-HASH_PEPPER = os.environ.get('HASH_PEPPER', '')
+def normalize_fernet_key(raw: str) -> str:
+    """Pastikan nilai env menjadi kunci Fernet yang valid.
 
-if not FIELD_ENCRYPTION_KEY:
+    Nilai dari platform deploy sering berupa string acak biasa, bukan kunci
+    Fernet base64 32-byte. Jika bukan kunci valid, turunkan kunci deterministik
+    dari string tersebut agar enkripsi tetap aman dan konsisten.
+    """
+    import base64
+    import hashlib
+
+    candidate = (raw or '').strip()
+    if candidate:
+        try:
+            decoded = base64.urlsafe_b64decode(candidate.encode())
+        except Exception:  # noqa: BLE001 - nilai bukan base64, turunkan kunci
+            decoded = b''
+        if len(decoded) == 32:
+            return candidate
+        return base64.urlsafe_b64encode(
+            hashlib.sha256(candidate.encode()).digest()
+        ).decode()
+
     if DEBUG:
         # Hanya untuk development. Produksi wajib memakai kunci eksplisit.
-        import base64
-        import hashlib
-
         digest = hashlib.sha256(f'{SECRET_KEY}:field-encryption'.encode()).digest()
-        FIELD_ENCRYPTION_KEY = base64.urlsafe_b64encode(digest).decode()
-    else:
-        raise ImproperlyConfigured('FIELD_ENCRYPTION_KEY wajib diisi di produksi.')
+        return base64.urlsafe_b64encode(digest).decode()
+    raise ImproperlyConfigured('FIELD_ENCRYPTION_KEY wajib diisi di produksi.')
+
+
+FIELD_ENCRYPTION_KEY = normalize_fernet_key(
+    os.environ.get('FIELD_ENCRYPTION_KEY', '')
+)
+HASH_PEPPER = os.environ.get('HASH_PEPPER', '')
 
 if not HASH_PEPPER:
     if DEBUG:
