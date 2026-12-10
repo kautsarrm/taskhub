@@ -57,6 +57,9 @@ jobs:
       - name: Migrate
         run: python manage.py migrate --noinput
 
+      - name: Collect static files
+        run: python manage.py collectstatic --noinput
+
       - name: Run tests
         run: >-
           python -m pytest

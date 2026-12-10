@@ -16,6 +16,17 @@ def clear_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def disable_https_redirect(settings):
+    """Test client memakai HTTP, sedangkan produksi memaksa HTTPS.
+
+    Tanpa ini, semua request pada CI (DJANGO_DEBUG=0) akan dijawab 301
+    sebelum sampai ke view yang sedang diuji.
+    """
+    settings.SECURE_SSL_REDIRECT = False
+    settings.SECURE_HSTS_SECONDS = 0
+
+
 @pytest.fixture
 def levels(db):
     data = [
