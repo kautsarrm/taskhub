@@ -211,6 +211,9 @@ Menambah fitur baru:
 3. Tambahkan form di `tasks/forms.py`, view di `tasks/views.py`, dan URL di `tasks/urls.py`.
 4. Buat template di `templates/tasks/` dan tambahkan test di `tasks/tests.py`.
 
+> Setelah menambah file baru di `tasks/templatetags/`, restart `runserver`
+> supaya Django mendaftarkan tag library barunya.
+
 ## Keamanan sebelum publik
 
 - Jangan pernah meng-commit `.env` atau `db.sqlite3`.
