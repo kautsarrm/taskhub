@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load taskhub_extras %}
 
 {% block title %}TaskHub{% endblock %}
 
@@ -11,7 +12,7 @@
         <h1>Tugas</h1>
         <p class="subtitle">
             Halo, {{ user.username }}. Saldo kamu
-            <strong class="credit">{{ profile.credits }} kredit</strong>.
+            <strong class="balance">{{ profile.balance|rupiah }}</strong>.
         </p>
     </div>
     <a class="btn" href="{% url 'task_create' %}">+ Buat tugas</a>
@@ -24,7 +25,7 @@
         <div class="task-body">
             <div class="task-top">
                 <h3>{{ task.title }}</h3>
-                <span class="reward">{{ task.reward }} kredit</span>
+                <span class="reward">{{ task.reward|rupiah }}</span>
             </div>
             {% if task.description %}
             <p class="desc">{{ task.description|linebreaksbr }}</p>
@@ -55,7 +56,7 @@
         <div class="task-body">
             <div class="task-top">
                 <h3>{{ task.title }}</h3>
-                <span class="reward">{{ task.reward }} kredit</span>
+                <span class="reward">{{ task.reward|rupiah }}</span>
             </div>
             {% if task.description %}
             <p class="desc">{{ task.description|linebreaksbr }}</p>
@@ -92,7 +93,7 @@
         <div class="task-body">
             <div class="task-top">
                 <h3>{{ task.title }}</h3>
-                <span class="reward">{{ task.reward }} kredit</span>
+                <span class="reward">{{ task.reward|rupiah }}</span>
             </div>
             {% if task.description %}
             <p class="desc">{{ task.description|linebreaksbr }}</p>

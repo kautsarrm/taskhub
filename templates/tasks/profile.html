@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load taskhub_extras %}
 
 {% block title %}{{ account.username }} · TaskHub{% endblock %}
 
@@ -29,7 +30,7 @@
         <div class="task-body">
             <div class="task-top">
                 <h3>{{ task.title }}</h3>
-                <span class="reward">{{ task.reward }} kredit</span>
+                <span class="reward">{{ task.reward|rupiah }}</span>
             </div>
             {% if task.description %}
             <p class="desc">{{ task.description|linebreaksbr }}</p>

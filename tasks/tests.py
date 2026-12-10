@@ -51,14 +51,14 @@ class TaskFlowTests(TestCase):
         self.charlie = User.objects.create_user('charlie', password='rahasia123')
         self.client.login(username='alice', password='rahasia123')
 
-    def create_task(self, reward=30):
+    def create_task(self, reward=30_000):
         return self.client.post(
             reverse('task_create'),
             {'title': 'Review desain', 'description': 'Cek tampilan mobile.', 'reward': reward},
         )
 
-    def test_new_user_gets_starting_credits(self):
-        self.assertEqual(Profile.objects.get(user=self.alice).credits, 100)
+    def test_new_user_gets_starting_balance(self):
+        self.assertEqual(Profile.objects.get(user=self.alice).balance, 100_000)
 
     def test_create_task_holds_reward(self):
         response = self.create_task()
@@ -67,13 +67,13 @@ class TaskFlowTests(TestCase):
         task = Task.objects.get(title='Review desain')
         self.assertEqual(task.creator, self.alice)
         self.assertEqual(task.status, Task.Status.OPEN)
-        self.assertEqual(Profile.objects.get(user=self.alice).credits, 70)
+        self.assertEqual(Profile.objects.get(user=self.alice).balance, 70_000)
 
     def test_cannot_create_task_beyond_balance(self):
-        response = self.create_task(reward=500)
+        response = self.create_task(reward=500_000)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Task.objects.count(), 0)
-        self.assertEqual(Profile.objects.get(user=self.alice).credits, 100)
+        self.assertEqual(Profile.objects.get(user=self.alice).balance, 100_000)
 
     def test_full_flow_pays_worker_after_approval(self):
         self.create_task()
@@ -90,14 +90,14 @@ class TaskFlowTests(TestCase):
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.SUBMITTED)
         # Belum ada pembayaran sebelum disetujui.
-        self.assertEqual(Profile.objects.get(user=self.bob).credits, 100)
+        self.assertEqual(Profile.objects.get(user=self.bob).balance, 100_000)
 
         self.client.logout()
         self.client.login(username='alice', password='rahasia123')
         self.client.post(reverse('task_approve', args=[task.pk]))
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.COMPLETED)
-        self.assertEqual(Profile.objects.get(user=self.bob).credits, 130)
+        self.assertEqual(Profile.objects.get(user=self.bob).balance, 130_000)
 
     def test_creator_cannot_take_own_task(self):
         self.create_task()
@@ -113,7 +113,7 @@ class TaskFlowTests(TestCase):
         self.client.post(reverse('task_cancel', args=[task.pk]))
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.CANCELLED)
-        self.assertEqual(Profile.objects.get(user=self.alice).credits, 100)
+        self.assertEqual(Profile.objects.get(user=self.alice).balance, 100_000)
 
     def test_only_creator_can_approve(self):
         self.create_task()
@@ -129,7 +129,7 @@ class TaskFlowTests(TestCase):
         self.client.post(reverse('task_approve', args=[task.pk]))
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.SUBMITTED)
-        self.assertEqual(Profile.objects.get(user=self.bob).credits, 100)
+        self.assertEqual(Profile.objects.get(user=self.bob).balance, 100_000)
 
 
 class ChatTests(TestCase):
@@ -141,7 +141,7 @@ class ChatTests(TestCase):
             creator=self.alice,
             title='Review desain',
             description='Cek tampilan mobile.',
-            reward=30,
+            reward=30_000,
         )
 
     def test_prospect_opens_chat_and_sends_message(self):
@@ -162,7 +162,7 @@ class ChatTests(TestCase):
                 'conversation_detail',
                 kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
             ),
-            {'body': 'Halo, apakah reward bisa naik jadi 40 kredit?'},
+            {'body': 'Halo, apakah reward bisa naik jadi Rp 40.000?'},
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(conversation.messages.count(), 1)
@@ -185,7 +185,7 @@ class ChatTests(TestCase):
                 'conversation_detail',
                 kwargs={'task_pk': self.task.pk, 'pk': conversation.pk},
             ),
-            {'body': 'Boleh, 35 kredit ya.'},
+            {'body': 'Boleh, Rp 35.000 ya.'},
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(conversation.messages.count(), 2)
@@ -272,7 +272,7 @@ class SearchTests(TestCase):
             creator=self.alice,
             title='Desain poster promo',
             description='Poster untuk acara kampus.',
-            reward=25,
+            reward=25_000,
         )
         self.client.login(username='bob', password='rahasia123')
 

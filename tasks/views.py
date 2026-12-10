@@ -11,7 +11,8 @@ from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
 from .forms import MessageForm, TaskForm
-from .models import Conversation, CreditTransaction, Profile, Task
+from .models import BalanceTransaction, Conversation, Profile, Task
+from .utils import format_rupiah
 
 
 def get_profile(user):
@@ -21,7 +22,7 @@ def get_profile(user):
 
 @login_required
 def home(request):
-    """Dashboard: saldo kredit, tugas tersedia, pekerjaan, dan tugas buatan user."""
+    """Dashboard: saldo rupiah, tugas tersedia, pekerjaan, dan tugas buatan user."""
     profile = get_profile(request.user)
 
     available_tasks = (
@@ -145,19 +146,20 @@ def create_task(request):
             created_task = None
             with transaction.atomic():
                 locked_profile = Profile.objects.select_for_update().get(pk=profile.pk)
-                if reward > locked_profile.credits:
+                if reward > locked_profile.balance:
                     form.add_error(
                         'reward',
-                        f'Saldo tidak cukup. Kamu hanya punya {locked_profile.credits} kredit.',
+                        'Saldo tidak cukup. Kamu hanya punya '
+                        f'{format_rupiah(locked_profile.balance)}.',
                     )
                 else:
                     created_task = form.save(commit=False)
                     created_task.creator = request.user
                     created_task.save()
 
-                    locked_profile.credits -= reward
-                    locked_profile.save(update_fields=['credits'])
-                    CreditTransaction.objects.create(
+                    locked_profile.balance -= reward
+                    locked_profile.save(update_fields=['balance'])
+                    BalanceTransaction.objects.create(
                         user=request.user,
                         task=created_task,
                         amount=-reward,
@@ -166,7 +168,8 @@ def create_task(request):
             if created_task is not None:
                 messages.success(
                     request,
-                    f'Tugas "{created_task.title}" dibuat. {reward} kredit ditahan dari saldo kamu.',
+                    f'Tugas "{created_task.title}" dibuat. '
+                    f'{format_rupiah(reward)} ditahan dari saldo kamu.',
                 )
                 return redirect('home')
     else:
@@ -229,12 +232,12 @@ def approve_task(request, pk):
             worker_profile, _ = Profile.objects.select_for_update().get_or_create(
                 user=task.worker
             )
-            worker_profile.credits += task.reward
-            worker_profile.save(update_fields=['credits'])
+            worker_profile.balance += task.reward
+            worker_profile.save(update_fields=['balance'])
 
             task.status = Task.Status.COMPLETED
             task.save(update_fields=['status', 'updated_at'])
-            CreditTransaction.objects.create(
+            BalanceTransaction.objects.create(
                 user=task.worker,
                 task=task,
                 amount=task.reward,
@@ -242,7 +245,8 @@ def approve_task(request, pk):
             )
             messages.success(
                 request,
-                f'Tugas "{task.title}" disetujui. {task.reward} kredit dikirim ke {task.worker.username}.',
+                f'Tugas "{task.title}" disetujui. '
+                f'{format_rupiah(task.reward)} dikirim ke {task.worker.username}.',
             )
     return redirect('home')
 
@@ -278,12 +282,12 @@ def cancel_task(request, pk):
             creator_profile, _ = Profile.objects.select_for_update().get_or_create(
                 user=request.user
             )
-            creator_profile.credits += task.reward
-            creator_profile.save(update_fields=['credits'])
+            creator_profile.balance += task.reward
+            creator_profile.save(update_fields=['balance'])
 
             task.status = Task.Status.CANCELLED
             task.save(update_fields=['status', 'updated_at'])
-            CreditTransaction.objects.create(
+            BalanceTransaction.objects.create(
                 user=request.user,
                 task=task,
                 amount=task.reward,
@@ -291,7 +295,8 @@ def cancel_task(request, pk):
             )
             messages.info(
                 request,
-                f'Tugas "{task.title}" dibatalkan. {task.reward} kredit dikembalikan.',
+                f'Tugas "{task.title}" dibatalkan. '
+                f'{format_rupiah(task.reward)} dikembalikan.',
             )
     return redirect('home')
 

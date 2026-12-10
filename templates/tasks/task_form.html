@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load taskhub_extras %}
 
 {% block title %}Buat Tugas · TaskHub{% endblock %}
 
@@ -7,7 +8,7 @@
     <span class="badge">Tugas Baru</span>
     <h1>Buat Tugas</h1>
     <p class="subtitle">
-        Saldo kamu {{ profile.credits }} kredit. Reward akan ditahan dari saldo
+        Saldo kamu {{ profile.balance|rupiah }}. Reward akan ditahan dari saldo
         dan dibayarkan ke pengerja setelah kamu menyetujui hasilnya.
     </p>
 </header>

@@ -1,11 +1,11 @@
 from django.contrib import admin
 
-from .models import Conversation, CreditTransaction, Message, Profile, Task
+from .models import BalanceTransaction, Conversation, Message, Profile, Task
 
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'credits')
+    list_display = ('user', 'balance')
     search_fields = ('user__username',)
 
 
@@ -16,8 +16,8 @@ class TaskAdmin(admin.ModelAdmin):
     search_fields = ('title', 'description', 'creator__username', 'worker__username')
 
 
-@admin.register(CreditTransaction)
-class CreditTransactionAdmin(admin.ModelAdmin):
+@admin.register(BalanceTransaction)
+class BalanceTransactionAdmin(admin.ModelAdmin):
     list_display = ('user', 'amount', 'description', 'task', 'created_at')
     list_filter = ('user',)
     search_fields = ('description', 'user__username')

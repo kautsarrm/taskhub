@@ -9,6 +9,6 @@ User = get_user_model()
 
 @receiver(post_save, sender=User)
 def create_profile(sender, instance, created, **kwargs):
-    """Setiap user baru otomatis mendapat saldo kredit awal."""
+    """Setiap user baru otomatis mendapat saldo awal Rp 100.000."""
     if created:
         Profile.objects.create(user=instance)

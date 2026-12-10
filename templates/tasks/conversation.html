@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load taskhub_extras %}
 
 {% block title %}Chat {{ counterpart.username }} · {{ task.title }}{% endblock %}
 
@@ -10,7 +11,7 @@
         <span class="badge">Nego Tugas</span>
         <h1 class="chat-title">{{ counterpart.username }}</h1>
         <p class="subtitle">
-            {{ task.title }} &middot; {{ task.reward }} kredit &middot;
+            {{ task.title }} &middot; {{ task.reward|rupiah }} &middot;
             <span class="status status-{{ task.status }}">{{ task.get_status_display }}</span>
         </p>
     </div>

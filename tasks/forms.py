@@ -1,6 +1,7 @@
 from django import forms
 
 from .models import Message, Task
+from .utils import format_rupiah
 
 
 class TaskForm(forms.ModelForm):
@@ -10,7 +11,7 @@ class TaskForm(forms.ModelForm):
         labels = {
             'title': 'Judul tugas',
             'description': 'Deskripsi',
-            'reward': 'Reward (kredit)',
+            'reward': 'Reward (Rp)',
         }
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Contoh: Bantu review desain landing page'}),
@@ -20,7 +21,7 @@ class TaskForm(forms.ModelForm):
                     'placeholder': 'Jelaskan detail pekerjaan, hasil yang diharapkan, dan batas waktunya.',
                 }
             ),
-            'reward': forms.NumberInput(attrs={'min': 1, 'placeholder': '50'}),
+            'reward': forms.NumberInput(attrs={'min': 1, 'placeholder': '50000'}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -28,18 +29,19 @@ class TaskForm(forms.ModelForm):
         self.user = user
         if user is not None:
             self.fields['reward'].help_text = (
-                f'Saldo kamu saat ini {user.profile.credits} kredit. '
-                'Kredit akan ditahan sampai tugas disetujui.'
+                f'Saldo kamu saat ini {format_rupiah(user.profile.balance)}. '
+                'Nominal reward akan ditahan sampai tugas disetujui.'
             )
-            self.fields['reward'].widget.attrs['max'] = user.profile.credits
+            self.fields['reward'].widget.attrs['max'] = user.profile.balance
 
     def clean_reward(self):
         reward = self.cleaned_data['reward']
         if reward < 1:
-            raise forms.ValidationError('Reward minimal 1 kredit.')
-        if self.user is not None and reward > self.user.profile.credits:
+            raise forms.ValidationError('Reward minimal Rp 1.')
+        if self.user is not None and reward > self.user.profile.balance:
             raise forms.ValidationError(
-                f'Saldo tidak cukup. Kamu hanya punya {self.user.profile.credits} kredit.'
+                'Saldo tidak cukup. Kamu hanya punya '
+                f'{format_rupiah(self.user.profile.balance)}.'
             )
         return reward
 

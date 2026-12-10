@@ -1,6 +1,6 @@
 # TaskHub
 
-Website tugas berbasis Django: user bisa membuat tugas dengan reward kredit,
+Website tugas berbasis Django: user bisa membuat tugas dengan reward rupiah,
 user lain bisa mengerjakannya, dan keduanya bisa bernegosiasi lewat chat.
 Tersedia juga pencarian tugas dan akun, serta profil publik berisi tugas terbuka.
 
@@ -184,7 +184,7 @@ Struktur project:
 
 ```
 taskhub/            # konfigurasi Django (settings, urls)
-tasks/              # fitur tugas, kredit, chat
+tasks/              # fitur tugas, saldo rupiah, chat
 templates/          # template halaman
 static/css/         # styling
 ```

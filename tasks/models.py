@@ -2,21 +2,26 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
-STARTING_CREDITS = 100
+from .utils import format_rupiah
+
+STARTING_BALANCE = 100_000
 
 
 class Profile(models.Model):
-    """Saldo kredit milik setiap user."""
+    """Saldo rupiah milik setiap user."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='profile',
     )
-    credits = models.PositiveIntegerField(default=STARTING_CREDITS)
+    balance = models.PositiveIntegerField(
+        default=STARTING_BALANCE,
+        verbose_name='Saldo (Rp)',
+    )
 
     def __str__(self):
-        return f'{self.user.username} ({self.credits} kredit)'
+        return f'{self.user.username} ({format_rupiah(self.balance)})'
 
 
 class Task(models.Model):
@@ -45,7 +50,8 @@ class Task(models.Model):
     description = models.TextField(blank=True)
     reward = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
-        help_text='Jumlah kredit yang diterima pengerja tugas.',
+        help_text='Jumlah rupiah (Rp) yang diterima pengerja tugas.',
+        verbose_name='Reward (Rp)',
     )
     status = models.CharField(
         max_length=20,
@@ -72,32 +78,32 @@ class Task(models.Model):
         return self.status == self.Status.COMPLETED
 
 
-class CreditTransaction(models.Model):
-    """Catatan perpindahan kredit agar saldo bisa diaudit."""
+class BalanceTransaction(models.Model):
+    """Catatan perpindahan saldo rupiah agar bisa diaudit."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='credit_transactions',
+        related_name='balance_transactions',
     )
     task = models.ForeignKey(
         Task,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='credit_transactions',
+        related_name='balance_transactions',
     )
-    amount = models.IntegerField()
+    amount = models.IntegerField(verbose_name='Nominal (Rp)')
     description = models.CharField(max_length=200)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-created_at']
-        verbose_name = 'Transaksi Kredit'
-        verbose_name_plural = 'Transaksi Kredit'
+        verbose_name = 'Transaksi Saldo'
+        verbose_name_plural = 'Transaksi Saldo'
 
     def __str__(self):
-        return f'{self.user.username}: {self.amount:+d} kredit'
+        return f'{self.user.username}: {format_rupiah(self.amount)}'
 
 
 class Conversation(models.Model):
